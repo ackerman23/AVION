@@ -44,3 +44,24 @@ This baseline is an initial engineering proposal, not approved mission requireme
 ## Engineering workflow
 
 Requirements changes flow through review and impact analysis; accepted revisions update the source requirement and RTM together. Each milestone has defined outputs, test cases, and exit criteria in the development plan. Verification evidence and review decisions are configuration controlled. See [configuration management plan](docs/engineering/AVION-CMP-001-configuration-management.md) and [V&V plan](docs/engineering/AVION-VVP-001-vv-plan.md).
+
+## Python skeleton
+
+The M0 Python skeleton is intentionally limited to executable architecture boundaries:
+
+- `avion.core.models` defines transport-neutral telemetry, evidence, and advisory contracts.
+- `avion.core.ports` exposes read-only telemetry and advisory-analysis protocols.
+- `avion.core.registry` allows adapters and analyzers to be registered without coupling the core to a mission.
+- `avion.plugins.eps` reserves the first subsystem plugin without making EPS semantics a core dependency.
+
+## Local environment
+
+Requirements: Python 3.12 and [uv](https://docs.astral.sh/uv/). Run `make install` once, then use:
+
+- `make run` for the core CLI smoke path.
+- `make web` for the FastAPI/Jinja operator UI at `http://127.0.0.1:8000`.
+- `make test` for the test suite.
+
+Copy `.env.example` to `.env` only when overrides are needed. For an isolated container run, use `make docker-up`; Docker Compose builds and starts the same application with a read-only, non-commanding service boundary. The Docker image runs as a non-root user.
+
+The M0 UI is intentionally an honest shell: datasets, analysis runs, and advisories are visible as future workspaces, but no data or health result is simulated. There is no live telemetry, spacecraft commanding, or flight functionality.

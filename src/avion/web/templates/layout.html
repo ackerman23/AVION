@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>{{ page.title }} · AVION</title>
+  <link rel="stylesheet" href="{{ url_for('static', path='app.css') }}">
+</head>
+<body>
+  <aside class="sidebar">
+    <a class="brand" href="/" aria-label="AVION overview">
+      <span class="brand-mark">A</span>
+      <span><strong>AVION</strong><small>Ground intelligence</small></span>
+    </a>
+
+    <nav aria-label="Primary navigation">
+      {% for item in navigation %}
+      <a href="{{ item.path }}" class="nav-item{% if active_path == item.path %} active{% endif %}"{% if active_path == item.path %} aria-current="page"{% endif %}>
+        <span class="nav-icon" aria-hidden="true">{{ item.label[0] }}</span>
+        {{ item.label }}
+      </a>
+      {% endfor %}
+    </nav>
+
+    <div class="sidebar-footer">
+      <span>Revision</span>
+      <strong>0.1 · M0</strong>
+    </div>
+  </aside>
+
+  <main class="workspace">
+    {% block content %}{% endblock %}
+  </main>
+</body>
+</html>
+
