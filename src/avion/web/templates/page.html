@@ -1,0 +1,68 @@
+{% extends "layout.html" %}
+
+{% block content %}
+<header class="page-header">
+  <div>
+    <p class="eyebrow">AVION workspace</p>
+    <h1>{{ page.title }}</h1>
+    <p class="page-description">{{ page.description }}</p>
+  </div>
+  <span class="mode-badge"><span class="status-dot"></span>Advisory only</span>
+</header>
+
+{% if active_path == "/" %}
+<section class="metric-grid" aria-label="Workspace status">
+  <article class="metric-card">
+    <span class="metric-label">Active mission</span>
+    <strong class="metric-value">Not selected</strong>
+    <span class="metric-note">Reference profile: spacecraft EPS</span>
+  </article>
+  <article class="metric-card">
+    <span class="metric-label">Registered datasets</span>
+    <strong class="metric-value">0</strong>
+    <span class="metric-note">No operational data loaded</span>
+  </article>
+  <article class="metric-card">
+    <span class="metric-label">Analysis runs</span>
+    <strong class="metric-value">0</strong>
+    <span class="metric-note">Waiting for M1 data definition</span>
+  </article>
+</section>
+
+<section class="content-grid">
+  <article class="panel">
+    <div class="panel-header">
+      <div>
+        <p class="eyebrow">First workflow</p>
+        <h2>Establish a controlled replay</h2>
+      </div>
+      <span class="step-count">M0 / M1</span>
+    </div>
+    <ol class="workflow-list">
+      <li><span>1</span><div><strong>Select a dataset</strong><p>Record source, licensing, units, and known limitations.</p></div></li>
+      <li><span>2</span><div><strong>Validate telemetry</strong><p>Make missing, stale, invalid, and unsupported data visible.</p></div></li>
+      <li><span>3</span><div><strong>Preserve evidence</strong><p>Bind each result to immutable source and configuration identifiers.</p></div></li>
+    </ol>
+  </article>
+
+  <aside class="panel boundary-panel">
+    <p class="eyebrow">Safety boundary</p>
+    <h2>Ground analysis only</h2>
+    <p>AVION accepts read-only telemetry and produces advisory evidence. It has no spacecraft command endpoint, credentials, or transmit path.</p>
+    <div class="boundary-list">
+      <span>✓ Read-only input</span>
+      <span>✓ Human review</span>
+      <span>✓ Explicit uncertainty</span>
+      <span>— No commanding</span>
+    </div>
+  </aside>
+</section>
+{% else %}
+<section class="empty-state panel">
+  <div class="empty-state-icon" aria-hidden="true">{{ page.title[0] }}</div>
+  <h2>{{ page.title }} are not configured yet</h2>
+  <p>This is an intentional M0 shell. No mission data, analysis run, or health claim is simulated.</p>
+  <a class="button-secondary" href="/">Return to overview</a>
+</section>
+{% endif %}
+{% endblock %}

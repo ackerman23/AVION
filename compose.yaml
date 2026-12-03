@@ -1,0 +1,13 @@
+name: avion
+
+services:
+  avion:
+    container_name: avion
+    build: .
+    ports:
+      - "${AVION_PORT:-8000}:8000"
+    environment:
+      AVION_HOST: 0.0.0.0
+      AVION_PORT: 8000
+      AVION_ENVIRONMENT: ${AVION_ENVIRONMENT:-production}
+    restart: unless-stopped
