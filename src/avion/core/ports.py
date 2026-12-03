@@ -29,4 +29,3 @@ class EvidenceAnalyzer(Protocol):
         dataset_id: str,
     ) -> Iterable[AdvisoryResult]:
         """Produce advisory results without initiating operational actions."""
-

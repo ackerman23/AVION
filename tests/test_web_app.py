@@ -21,4 +21,3 @@ def test_ui_shell_lists_primary_workspaces() -> None:
     assert "Datasets" in response.text
     assert "Analysis runs" in response.text
     assert "Advisories" in response.text
-

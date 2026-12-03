@@ -19,4 +19,3 @@ USER avion
 EXPOSE 8000
 
 CMD ["uv", "run", "--no-dev", "avion-web"]
-

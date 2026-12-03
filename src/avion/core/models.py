@@ -83,4 +83,3 @@ class AdvisoryResult:
             raise ValueError("time_window end must not precede start")
         if not self.run_id or not self.result_id:
             raise ValueError("run_id and result_id must not be empty")
-

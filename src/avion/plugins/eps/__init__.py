@@ -5,4 +5,3 @@ does not depend on battery, panel, or power-system semantics.
 """
 
 PLUGIN_ID = "eps"
-

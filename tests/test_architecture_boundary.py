@@ -9,4 +9,3 @@ def test_telemetry_adapter_has_no_command_interface() -> None:
     }
 
     assert public_methods == {"read"}
-

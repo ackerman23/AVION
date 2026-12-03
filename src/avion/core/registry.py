@@ -21,4 +21,3 @@ class PluginRegistry:
 
     def analyzer(self, plugin_id: str) -> EvidenceAnalyzer:
         return self._analyzers[plugin_id]
-

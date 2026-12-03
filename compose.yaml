@@ -11,4 +11,3 @@ services:
       AVION_PORT: 8000
       AVION_ENVIRONMENT: ${AVION_ENVIRONMENT:-production}
     restart: unless-stopped
-

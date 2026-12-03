@@ -32,4 +32,3 @@ def test_observation_rejects_missing_provenance() -> None:
             quality=DataQuality.VALID,
             source_id="",
         )
-
