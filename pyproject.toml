@@ -7,13 +7,25 @@ name = "avion"
 version = "0.1.0"
 description = "Ground-first spacecraft telemetry evidence and health analysis framework"
 readme = "README.md"
+license = "Apache-2.0"
+license-files = ["LICENSE"]
 requires-python = ">=3.12,<3.13"
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Framework :: FastAPI",
+    "Programming Language :: Python :: 3.12",
+]
 dependencies = [
     "fastapi==0.165.1",
     "jinja2==3.1.6",
     "openpyxl==3.1.5",
     "uvicorn[standard]==0.55.0",
 ]
+
+[project.urls]
+Repository = "https://github.com/ackerman23/AVION"
+Issues = "https://github.com/ackerman23/AVION/issues"
+Documentation = "https://github.com/ackerman23/AVION/tree/main/docs"
 
 [project.optional-dependencies]
 dev = [
