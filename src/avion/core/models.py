@@ -46,8 +46,10 @@ class ObservationTime:
             if self.absolute is not None and self.absolute.tzinfo is None:
                 raise ValueError("absolute time must be timezone-aware")
             return
-        if self.relative_seconds is not None and self.relative_seconds < 0:
-            raise ValueError("relative_seconds must not be negative")
+        if self.relative_seconds is not None and not (
+            0 <= self.relative_seconds < float("inf")
+        ):
+            raise ValueError("relative_seconds must be finite and non-negative")
         if not self.source_epoch_id:
             raise ValueError("relative time requires source_epoch_id")
         if not self.source_sheet:
