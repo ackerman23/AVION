@@ -3,65 +3,86 @@
 {% block content %}
 <header class="page-header">
   <div>
-    <p class="eyebrow">AVION workspace</p>
+    <p class="eyebrow">Workspace</p>
     <h1>{{ page.title }}</h1>
     <p class="page-description">{{ page.description }}</p>
   </div>
-  <span class="mode-badge"><span class="status-dot"></span>Advisory only</span>
+  <div class="status-badge" aria-label="Service mode: advisory only">
+    <span class="status-indicator" aria-hidden="true"></span>
+    Advisory only
+  </div>
 </header>
 
 {% if active_path == "/" %}
-<section class="metric-grid" aria-label="Workspace status">
-  <article class="metric-card">
-    <span class="metric-label">Active mission</span>
-    <strong class="metric-value">Not selected</strong>
-    <span class="metric-note">Reference profile: spacecraft EPS</span>
+<section class="overview-grid" aria-label="Workspace status">
+  <article class="summary-panel">
+    <div class="section-heading">
+      <div>
+        <p class="section-label">Current workspace</p>
+        <h2>Mission overview</h2>
+      </div>
+      <span class="section-meta">M0</span>
+    </div>
+
+    <dl class="status-list">
+      <div>
+        <dt>Active mission</dt>
+        <dd>Not selected</dd>
+      </div>
+      <div>
+        <dt>Reference vertical slice</dt>
+        <dd>EPS / BIRDS</dd>
+      </div>
+      <div>
+        <dt>Registered datasets</dt>
+        <dd>0</dd>
+      </div>
+      <div>
+        <dt>Analysis runs</dt>
+        <dd>0</dd>
+      </div>
+    </dl>
   </article>
-  <article class="metric-card">
-    <span class="metric-label">Registered datasets</span>
-    <strong class="metric-value">0</strong>
-    <span class="metric-note">No operational data loaded</span>
-  </article>
-  <article class="metric-card">
-    <span class="metric-label">Analysis runs</span>
-    <strong class="metric-value">0</strong>
-    <span class="metric-note">Waiting for M1 data definition</span>
-  </article>
+
+  <aside class="boundary-panel" aria-labelledby="boundary-title">
+    <p class="section-label">Operating boundary</p>
+    <h2 id="boundary-title">Ground analysis only</h2>
+    <p>Read-only telemetry in. Evidence-backed advisory output out.</p>
+    <dl class="boundary-list">
+      <div><dt>Commanding</dt><dd>Disabled</dd></div>
+      <div><dt>Operator authority</dt><dd>Required</dd></div>
+      <div><dt>Mission data</dt><dd>Not loaded</dd></div>
+    </dl>
+  </aside>
 </section>
 
-<section class="content-grid">
-  <article class="panel">
-    <div class="panel-header">
-      <div>
-        <p class="eyebrow">First workflow</p>
-        <h2>Establish a controlled replay</h2>
-      </div>
-      <span class="step-count">M0 / M1</span>
+<section class="workflow-panel" aria-labelledby="workflow-title">
+  <div class="section-heading">
+    <div>
+      <p class="section-label">Next milestone</p>
+      <h2 id="workflow-title">Establish a controlled replay</h2>
     </div>
-    <ol class="workflow-list">
-      <li><span>1</span><div><strong>Select a dataset</strong><p>Record source, licensing, units, and known limitations.</p></div></li>
-      <li><span>2</span><div><strong>Validate telemetry</strong><p>Make missing, stale, invalid, and unsupported data visible.</p></div></li>
-      <li><span>3</span><div><strong>Preserve evidence</strong><p>Bind each result to immutable source and configuration identifiers.</p></div></li>
-    </ol>
-  </article>
-
-  <aside class="panel boundary-panel">
-    <p class="eyebrow">Safety boundary</p>
-    <h2>Ground analysis only</h2>
-    <p>AVION accepts read-only telemetry and produces advisory evidence. It has no spacecraft command endpoint, credentials, or transmit path.</p>
-    <div class="boundary-list">
-      <span>✓ Read-only input</span>
-      <span>✓ Human review</span>
-      <span>✓ Explicit uncertainty</span>
-      <span>— No commanding</span>
-    </div>
-  </aside>
+  </div>
+  <ol class="workflow-list">
+    <li>
+      <span class="workflow-index">01</span>
+      <div><strong>Select a dataset</strong><p>Record source, license, units, time basis, and known limitations.</p></div>
+    </li>
+    <li>
+      <span class="workflow-index">02</span>
+      <div><strong>Validate telemetry</strong><p>Make missing, stale, invalid, misaligned, or unsupported data visible.</p></div>
+    </li>
+    <li>
+      <span class="workflow-index">03</span>
+      <div><strong>Preserve evidence</strong><p>Bind every result to immutable source and configuration identifiers.</p></div>
+    </li>
+  </ol>
 </section>
 {% else %}
 <section class="empty-state panel">
-  <div class="empty-state-icon" aria-hidden="true">{{ page.title[0] }}</div>
-  <h2>{{ page.title }} are not configured yet</h2>
-  <p>This is an intentional M0 shell. No mission data, analysis run, or health claim is simulated.</p>
+  <p class="section-label">{{ page.title }}</p>
+  <h2>Not configured</h2>
+  <p>No mission data, analysis run, or health claim is simulated in this M0 workspace.</p>
   <a class="button-secondary" href="/">Return to overview</a>
 </section>
 {% endif %}

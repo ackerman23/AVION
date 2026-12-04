@@ -7,17 +7,17 @@ name = "avion"
 version = "0.1.0"
 description = "Ground-first spacecraft telemetry evidence and health analysis framework"
 readme = "README.md"
-requires-python = ">=3.9"
+requires-python = ">=3.12,<3.13"
 dependencies = [
-    "fastapi>=0.115,<1",
-    "jinja2>=3.1,<4",
-    "uvicorn[standard]>=0.30,<1",
+    "fastapi==0.165.1",
+    "jinja2==3.1.6",
+    "uvicorn[standard]==0.55.0",
 ]
 
 [project.optional-dependencies]
 dev = [
-    "httpx>=0.27,<1",
-    "pytest>=8.0",
+    "httpx==0.29.0",
+    "pytest==9.2.0",
 ]
 
 [project.scripts]
