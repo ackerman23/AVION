@@ -54,3 +54,10 @@ Ground deployment is the only baseline target. Edge deployment is a future profi
 ## 5. Safety/security constraints and tradeoffs
 
 Read-only integration, least privilege, no uplink route, explicit degraded states, auditable results. Scalability, fault tolerance, latency and availability targets remain TBD. Architectural reviews should occur at requirements, preliminary design, and detailed design milestones, tailored to project scale.
+
+## 6. EPS plugin execution boundary
+
+The first software-only execution path shall be source file -> ingest adapter -> normalized
+observations -> configured quality/EPS analysis -> evidence/advisory record -> run
+manifest. EPS parameter semantics and equations reside in `avion.plugins.eps`; common
+telemetry, evidence, provenance, and registry contracts remain in `avion.core`.

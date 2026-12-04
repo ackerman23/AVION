@@ -8,24 +8,30 @@
   <link rel="stylesheet" href="{{ url_for('static', path='app.css') }}">
 </head>
 <body>
-  <aside class="sidebar">
+  <aside class="sidebar" aria-label="Workspace sidebar">
     <a class="brand" href="/" aria-label="AVION overview">
-      <span class="brand-mark">A</span>
-      <span><strong>AVION</strong><small>Ground intelligence</small></span>
+      <span class="brand-mark" aria-hidden="true">
+        <svg viewBox="0 0 24 24" role="img">
+          <path d="M12 2.5 20.5 7v10L12 21.5 3.5 17V7Z"></path>
+          <path d="M12 2.5v19M3.5 7l17 10M20.5 7l-17 10"></path>
+        </svg>
+      </span>
+      <span class="brand-copy"><strong>AVION</strong><small>Engineering workspace</small></span>
     </a>
 
-    <nav aria-label="Primary navigation">
+    <nav class="primary-nav" aria-label="Primary navigation">
       {% for item in navigation %}
       <a href="{{ item.path }}" class="nav-item{% if active_path == item.path %} active{% endif %}"{% if active_path == item.path %} aria-current="page"{% endif %}>
-        <span class="nav-icon" aria-hidden="true">{{ item.label[0] }}</span>
-        {{ item.label }}
+        <span class="nav-index" aria-hidden="true">{{ loop.index }}</span>
+        <span>{{ item.label }}</span>
       </a>
       {% endfor %}
     </nav>
 
     <div class="sidebar-footer">
-      <span>Revision</span>
-      <strong>0.1 · M0</strong>
+      <span class="footer-label">Baseline</span>
+      <strong>M0 · 0.1</strong>
+      <span class="footer-state">Advisory only</span>
     </div>
   </aside>
 

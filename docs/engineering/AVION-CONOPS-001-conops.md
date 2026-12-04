@@ -35,3 +35,9 @@ Missing/stale telemetry, clock discontinuity, invalid units, unsupported XTCE fe
 ## 5. Operational constraints and measures
 
 Ground-first and advisory-only operation are binding baseline constraints. Human authority remains external and explicit. No automated command generation or uplink path is permitted. Operational latency, service availability, retention, access roles, and acceptable alert burden are TBD and require workload study. CONOPS verification is scenario walkthrough and inspection against SYS-TC cases; detailed scenarios appear in the test specification.
+
+## 6. M0 scope decision
+
+The approved M0 scope is recorded in `AVION-SCP-001-approved-scope.md`. EPS/BIRDS
+is the initial reference vertical slice; it does not limit the mission or subsystem
+scope of the common AVION core.

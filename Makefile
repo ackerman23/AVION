@@ -1,4 +1,4 @@
-.PHONY: install test run web docker-up docker-down
+.PHONY: install test run web docker-up docker-down baseline
 
 install:
 	uv sync --extra dev
@@ -17,3 +17,6 @@ docker-up:
 
 docker-down:
 	docker compose down
+
+baseline:
+	uv run python scripts/check_baseline.py

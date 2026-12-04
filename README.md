@@ -65,3 +65,13 @@ Requirements: Python 3.12 and [uv](https://docs.astral.sh/uv/). Run `make instal
 Copy `.env.example` to `.env` only when overrides are needed. For an isolated container run, use `make docker-up`; Docker Compose builds and starts the same application with a read-only, non-commanding service boundary. The Docker image runs as a non-root user.
 
 The M0 UI is intentionally an honest shell: datasets, analysis runs, and advisories are visible as future workspaces, but no data or health result is simulated. There is no live telemetry, spacecraft commanding, or flight functionality.
+
+## M0 baseline records
+
+- [Approved M0 scope](docs/engineering/AVION-SCP-001-approved-scope.md)
+- [BIRDS EPS dataset assessment](docs/engineering/AVION-DATA-001-birds-eps-assessment.md)
+- [M0 baseline audit](docs/engineering/AVION-AUD-001-m0-baseline-audit.md)
+- [M0 review and M1 entry package](docs/engineering/AVION-BLR-001-m0-review-package.md)
+
+Run `make baseline` to check document-control IDs, internal links, and the baseline
+engineering document set.

@@ -4,8 +4,12 @@ services:
   avion:
     container_name: avion
     build: .
+    init: true
+    read_only: true
+    tmpfs:
+      - /tmp
     ports:
-      - "${AVION_PORT:-8000}:8000"
+      - "${AVION_PORT:-8001}:8000"
     environment:
       AVION_HOST: 0.0.0.0
       AVION_PORT: 8000
