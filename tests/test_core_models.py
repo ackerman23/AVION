@@ -12,6 +12,7 @@ from avion.core.models import (
 
 def test_observation_preserves_canonical_fields() -> None:
     timestamp = datetime(2026, 1, 1, tzinfo=timezone.utc)
+    source = SourceReference(source_id="fixture:reference-eps")
 
     observation = TelemetryObservation(
         parameter_id="EPS.BATTERY.VOLTAGE",
@@ -20,6 +21,7 @@ def test_observation_preserves_canonical_fields() -> None:
         event_time=timestamp,
         quality=DataQuality.VALID,
         source_id="fixture:reference-eps",
+        source_reference=source,
     )
 
     assert observation.value == 7.4
@@ -36,6 +38,7 @@ def test_observation_rejects_missing_provenance() -> None:
             event_time=datetime.now(timezone.utc),
             quality=DataQuality.VALID,
             source_id="",
+            source_reference=SourceReference(source_id="fixture"),
         )
 
 
@@ -85,6 +88,7 @@ def test_absolute_observation_rejects_naive_datetime() -> None:
             event_time=datetime(2026, 1, 1),
             quality=DataQuality.VALID,
             source_id="fixture",
+            source_reference=SourceReference(source_id="fixture"),
         )
 
 
@@ -94,3 +98,27 @@ def test_source_reference_validates_sha256_and_row() -> None:
 
     with pytest.raises(ValueError, match="row must be positive"):
         SourceReference(source_id="birds", row=0)
+
+
+def test_relative_time_must_match_source_reference_location() -> None:
+    source = SourceReference(
+        source_id="birds:eps:UGUISU",
+        sheet="10 April 2021",
+        row=42,
+    )
+
+    with pytest.raises(ValueError, match="source_row must match"):
+        TelemetryObservation(
+            parameter_id="EPS.BATTERY.VOLTAGE",
+            value=7.4,
+            unit="V",
+            event_time=ObservationTime(
+                relative_seconds=205.0,
+                source_epoch_id="birds:UGUISU:10-April-2021",
+                source_sheet="10 April 2021",
+                source_row=43,
+            ),
+            quality=DataQuality.MISSING,
+            source_id=source.source_id,
+            source_reference=source,
+        )

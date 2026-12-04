@@ -17,6 +17,8 @@ class DataQuality(str, Enum):
     INVALID = "invalid"
     STALE = "stale"
     MISSING = "missing"
+    DUPLICATE = "duplicate"
+    TIME_MISALIGNED = "time-misaligned"
     UNKNOWN = "unknown"
 
 
@@ -95,7 +97,7 @@ class TelemetryObservation:
     event_time: Union[datetime, ObservationTime]
     quality: DataQuality
     source_id: str
-    source_reference: Optional[SourceReference] = None
+    source_reference: SourceReference
     quality_reason: Optional[str] = None
     receive_time: Optional[datetime] = None
     packet_id: Optional[str] = None
@@ -114,9 +116,18 @@ class TelemetryObservation:
             raise ValueError("source_id must not be empty")
         if isinstance(self.event_time, datetime) and self.event_time.tzinfo is None:
             raise ValueError("absolute event_time must be timezone-aware")
-        if self.source_reference is not None:
-            if self.source_reference.source_id != self.source_id:
-                raise ValueError("source_reference.source_id must match source_id")
+        if self.source_reference.source_id != self.source_id:
+            raise ValueError("source_reference.source_id must match source_id")
+        if isinstance(self.event_time, ObservationTime):
+            if self.event_time.relative_seconds is not None:
+                if self.event_time.source_sheet != self.source_reference.sheet:
+                    raise ValueError("relative time source_sheet must match source_reference.sheet")
+                if (
+                    self.event_time.source_row is not None
+                    and self.source_reference.row is not None
+                    and self.event_time.source_row != self.source_reference.row
+                ):
+                    raise ValueError("relative time source_row must match source_reference.row")
 
 
 @dataclass(frozen=True)
