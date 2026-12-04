@@ -5,6 +5,8 @@ from avion.core.models import (
     DataQuality,
     EvidenceReference,
     HealthState,
+    ObservationTime,
+    SourceReference,
     TelemetryObservation,
 )
 
@@ -13,5 +15,7 @@ __all__ = [
     "DataQuality",
     "EvidenceReference",
     "HealthState",
+    "ObservationTime",
+    "SourceReference",
     "TelemetryObservation",
 ]

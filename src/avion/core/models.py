@@ -20,6 +20,63 @@ class DataQuality(str, Enum):
     UNKNOWN = "unknown"
 
 
+@dataclass(frozen=True)
+class ObservationTime:
+    """Absolute or source-relative event time.
+
+    Relative observations are not converted to UTC. A source epoch may be
+    attached later, when and only when the mission evidence supports one.
+    """
+
+    absolute: Optional[datetime] = None
+    relative_seconds: Optional[float] = None
+    source_epoch_id: Optional[str] = None
+    source_sheet: Optional[str] = None
+    source_row: Optional[int] = None
+
+    def __post_init__(self) -> None:
+        absolute_set = self.absolute is not None
+        relative_set = self.relative_seconds is not None
+
+        if absolute_set == relative_set:
+            raise ValueError("set exactly one of absolute or relative_seconds")
+        if absolute_set:
+            if self.absolute is not None and self.absolute.tzinfo is None:
+                raise ValueError("absolute time must be timezone-aware")
+            return
+        if self.relative_seconds is not None and self.relative_seconds < 0:
+            raise ValueError("relative_seconds must not be negative")
+        if not self.source_epoch_id:
+            raise ValueError("relative time requires source_epoch_id")
+        if not self.source_sheet:
+            raise ValueError("relative time requires source_sheet")
+        if self.source_row is not None and self.source_row < 1:
+            raise ValueError("source_row must be positive")
+
+
+@dataclass(frozen=True)
+class SourceReference:
+    """Immutable provenance for one source record."""
+
+    source_id: str
+    commit: Optional[str] = None
+    file_name: Optional[str] = None
+    file_sha256: Optional[str] = None
+    sheet: Optional[str] = None
+    row: Optional[int] = None
+    license_id: Optional[str] = None
+
+    def __post_init__(self) -> None:
+        if not self.source_id:
+            raise ValueError("source_id must not be empty")
+        if self.file_sha256 is not None:
+            digest = self.file_sha256.lower()
+            if len(digest) != 64 or any(c not in "0123456789abcdef" for c in digest):
+                raise ValueError("file_sha256 must be 64 hexadecimal characters")
+        if self.row is not None and self.row < 1:
+            raise ValueError("row must be positive")
+
+
 class HealthState(str, Enum):
     NOMINAL = "nominal"
     DEGRADED = "degraded"
@@ -35,9 +92,11 @@ class TelemetryObservation:
     parameter_id: str
     value: ScalarOrVector
     unit: str
-    event_time: datetime
+    event_time: Union[datetime, ObservationTime]
     quality: DataQuality
     source_id: str
+    source_reference: Optional[SourceReference] = None
+    quality_reason: Optional[str] = None
     receive_time: Optional[datetime] = None
     packet_id: Optional[str] = None
     sequence: Optional[int] = None
@@ -53,6 +112,11 @@ class TelemetryObservation:
             raise ValueError("unit must not be empty")
         if not self.source_id:
             raise ValueError("source_id must not be empty")
+        if isinstance(self.event_time, datetime) and self.event_time.tzinfo is None:
+            raise ValueError("absolute event_time must be timezone-aware")
+        if self.source_reference is not None:
+            if self.source_reference.source_id != self.source_id:
+                raise ValueError("source_reference.source_id must match source_id")
 
 
 @dataclass(frozen=True)
