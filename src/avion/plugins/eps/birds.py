@@ -3,8 +3,7 @@
 from __future__ import annotations
 
 import hashlib
-from collections import Counter
-from dataclasses import dataclass, replace
+from dataclasses import dataclass
 from pathlib import Path
 from typing import Iterable, Optional
 
@@ -258,11 +257,10 @@ def _irregular_timestamp_rows(numeric_times: list[tuple[int, float]]) -> list[in
     if len(numeric_times) < 2:
         return []
 
-    steps = Counter(
-        round(current - previous, 6)
-        for (_, previous), (_, current) in zip(numeric_times, numeric_times[1:])
+    normal_step = round(
+        numeric_times[1][1] - numeric_times[0][1],
+        6,
     )
-    normal_step = steps.most_common(1)[0][0]
     irregular: list[int] = []
     for (current_row, current), (_, previous) in zip(
         numeric_times[1:], numeric_times
