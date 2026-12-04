@@ -1,4 +1,4 @@
-.PHONY: install test run web docker-up docker-down baseline
+.PHONY: install test run web docker-up docker-down baseline populate-birds
 
 install:
 	uv sync --extra dev
@@ -20,3 +20,6 @@ docker-down:
 
 baseline:
 	uv run python scripts/check_baseline.py
+
+populate-birds:
+	uv run python scripts/populate_birds.py

@@ -11,6 +11,7 @@ requires-python = ">=3.12,<3.13"
 dependencies = [
     "fastapi==0.165.1",
     "jinja2==3.1.6",
+    "openpyxl==3.1.5",
     "uvicorn[standard]==0.55.0",
 ]
 
@@ -19,6 +20,10 @@ dev = [
     "httpx==0.29.0",
     "pytest==9.2.0",
 ]
+
+[[tool.uv.index]]
+url = "https://pypi.org/simple"
+default = true
 
 [project.scripts]
 avion = "avion.cli:main"

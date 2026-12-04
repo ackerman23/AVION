@@ -35,13 +35,22 @@ class ObservationTime:
     source_epoch_id: Optional[str] = None
     source_sheet: Optional[str] = None
     source_row: Optional[int] = None
+    unresolved: bool = False
 
     def __post_init__(self) -> None:
         absolute_set = self.absolute is not None
         relative_set = self.relative_seconds is not None
+        unresolved_set = self.unresolved
+        defined_states = sum((absolute_set, relative_set, unresolved_set))
 
-        if absolute_set == relative_set:
-            raise ValueError("set exactly one of absolute or relative_seconds")
+        if defined_states != 1:
+            raise ValueError("set exactly one of absolute, relative_seconds, or unresolved")
+        if unresolved_set:
+            if not self.source_sheet:
+                raise ValueError("unresolved time requires source_sheet")
+            if self.source_row is None or self.source_row < 1:
+                raise ValueError("unresolved time requires source_row")
+            return
         if absolute_set:
             if self.absolute is not None and self.absolute.tzinfo is None:
                 raise ValueError("absolute time must be timezone-aware")
@@ -130,6 +139,15 @@ class TelemetryObservation:
                     and self.event_time.source_row != self.source_reference.row
                 ):
                     raise ValueError("relative time source_row must match source_reference.row")
+            if self.event_time.unresolved:
+                if self.event_time.source_sheet != self.source_reference.sheet:
+                    raise ValueError("unresolved time source_sheet must match source_reference.sheet")
+                if (
+                    self.event_time.source_row is not None
+                    and self.source_reference.row is not None
+                    and self.event_time.source_row != self.source_reference.row
+                ):
+                    raise ValueError("unresolved time source_row must match source_reference.row")
 
 
 @dataclass(frozen=True)
