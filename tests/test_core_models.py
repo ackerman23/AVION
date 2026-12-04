@@ -122,3 +122,41 @@ def test_relative_time_must_match_source_reference_location() -> None:
             source_id=source.source_id,
             source_reference=source,
         )
+
+
+def test_unresolved_relative_time_requires_source_location() -> None:
+    time = ObservationTime(
+        unresolved=True,
+        source_sheet="10 April 2021",
+        source_row=1104,
+    )
+
+    assert time.unresolved is True
+    assert time.absolute is None
+    assert time.relative_seconds is None
+
+    with pytest.raises(ValueError, match="source_row"):
+        ObservationTime(unresolved=True, source_sheet="10 April 2021")
+
+
+def test_unresolved_time_must_match_source_reference_location() -> None:
+    source = SourceReference(
+        source_id="birds:eps:UGUISU",
+        sheet="10 April 2021",
+        row=1104,
+    )
+
+    with pytest.raises(ValueError, match="source_row must match"):
+        TelemetryObservation(
+            parameter_id="EPS.BATTERY.VOLTAGE",
+            value=7.4,
+            unit="V",
+            event_time=ObservationTime(
+                unresolved=True,
+                source_sheet="10 April 2021",
+                source_row=1105,
+            ),
+            quality=DataQuality.MISSING,
+            source_id=source.source_id,
+            source_reference=source,
+        )
