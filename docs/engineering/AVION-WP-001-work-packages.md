@@ -20,7 +20,7 @@ exit check passes and the owner accepts it.
 | WP-1.2 | BIRDS/EPS ingestion | #10 | WP-1.1 | Dataset import with hash, quality report and no data mutation |
 | WP-1.3 | Replay and run manifest | #11 | WP-1.2 | Bounded replay produces a manifest with evidence references and hashes |
 | WP-1.4 | Evidence review UI | #12 | WP-0.3, WP-1.3 | Dataset, quality, replay and evidence pages use real data; no fault or health claims |
-| WP-X | Extension path | new | WP-1.1 | Documented and tested plugin path for a second subsystem (e.g. thermal) |
+| WP-X | Extension path | #13 | WP-1.1 | Documented and tested plugin path for a second subsystem (e.g. thermal) |
 | WP-1.5 | Operator validation | #17 | WP-1.4 | Real operator/engineer feedback records whether the evidence workflow is useful |
 
 ## 2. M0 packages
@@ -48,7 +48,7 @@ exit check passes and the owner accepts it.
 - **WP-1.3** (#11) Replay of a bounded interval; run manifest with inputs, versions, hashes.
 - **WP-1.4** (#12) Dataset, quality, run and evidence pages backed by real data.
 - **WP-1.5** (#17) Operator/engineer validation before detection or prediction work.
-- **WP-X** Plugin guide and a stub second subsystem proving no core redesign.
+- **WP-X** (#13) Plugin guide and a stub second subsystem proving no core redesign.
 
 ## 4. Rules
 

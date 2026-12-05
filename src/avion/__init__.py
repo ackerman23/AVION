@@ -10,6 +10,7 @@ from avion.core.models import (
     TelemetryObservation,
 )
 from avion.core.replay import ReplayManifest, ReplayRequest, ReplayResult, replay_bounded
+from avion.core.registry import PluginNotRegisteredError, PluginRegistry
 
 __all__ = [
     "AdvisoryResult",
@@ -23,4 +24,6 @@ __all__ = [
     "ReplayRequest",
     "ReplayResult",
     "replay_bounded",
+    "PluginNotRegisteredError",
+    "PluginRegistry",
 ]
