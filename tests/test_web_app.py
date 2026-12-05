@@ -82,3 +82,21 @@ def test_api_replay_route_returns_explicit_unavailable_state() -> None:
 
     assert response.status_code == 200
     assert response.json()["status"] == "unavailable"
+
+
+def test_plot_points_expose_clickable_source_evidence() -> None:
+    response = client.get(
+        "/runs",
+        params={
+            "satellite": "UGUISU",
+            "sheet": "23 October 2020",
+            "first_row": 2,
+            "last_row": 101,
+        },
+    )
+
+    assert response.status_code == 200
+    assert 'class="plot-point"' in response.text
+    assert "data-row=" in response.text
+    assert "data-point-detail" in response.text
+    assert "Select a point" in response.text

@@ -200,11 +200,27 @@
       {% for point in replay.plot_points %}
         {% set x = 48 + ((point.time - replay.plot_points[0].time) / ((replay.plot_points[-1].time - replay.plot_points[0].time) if replay.plot_points[-1].time != replay.plot_points[0].time else 1)) * 642 %}
         {% set y = 190 - ((point.value - replay.plot_min) / ((replay.plot_max - replay.plot_min) if replay.plot_max != replay.plot_min else 1)) * 150 %}
-        <circle cx="{{ x|round(2) }}" cy="{{ y|round(2) }}" r="2.2" tabindex="0" aria-label="Row {{ point.row }}, {{ point.value }} V">
-          <title>Source row {{ point.row }} · {{ point.value }} V · {{ point.time }} relative seconds</title>
-        </circle>
+        <g class="plot-point" tabindex="0" role="button"
+          data-row="{{ point.row }}"
+          data-value="{{ point.value|round(6) }}"
+          data-time="{{ point.time|round(6) }}"
+          data-sheet="{{ replay.sheet }}"
+          aria-label="Source row {{ point.row }}, {{ point.value }} volts at {{ point.time }} relative seconds">
+          <circle class="point-hit" cx="{{ x|round(2) }}" cy="{{ y|round(2) }}" r="8"></circle>
+          <circle class="point-mark" cx="{{ x|round(2) }}" cy="{{ y|round(2) }}" r="2.2"></circle>
+        </g>
       {% endfor %}
     </svg>
+    <aside class="point-detail" data-point-detail aria-live="polite">
+      <p class="section-label">Selected measurement</p>
+      <p class="point-detail-empty">Select a point to inspect its source evidence.</p>
+      <dl hidden>
+        <div><dt>Voltage</dt><dd data-detail-value>—</dd></div>
+        <div><dt>Relative time</dt><dd data-detail-time>—</dd></div>
+        <div><dt>Source row</dt><dd data-detail-row>—</dd></div>
+        <div><dt>Sheet</dt><dd>{{ replay.sheet }}</dd></div>
+      </dl>
+    </aside>
   </figure>
 
   <div class="quality-grid">
