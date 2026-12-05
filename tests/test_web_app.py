@@ -65,3 +65,18 @@ def test_runs_page_is_source_bound_or_honestly_unavailable() -> None:
     assert response.status_code == 200
     assert "Bounded source interval" in response.text
     assert "Replay unavailable" in response.text or "EPS battery voltage" in response.text
+
+
+def test_api_replay_route_returns_explicit_unavailable_state() -> None:
+    response = client.post(
+        "/api/runs/replay",
+        json={
+            "satellite": "UNKNOWN",
+            "sheet": "not present",
+            "first_row": 2,
+            "last_row": 101,
+        },
+    )
+
+    assert response.status_code == 200
+    assert response.json()["status"] == "unavailable"
