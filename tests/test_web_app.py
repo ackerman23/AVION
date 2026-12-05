@@ -35,9 +35,33 @@ def test_ui_does_not_simulate_operational_results() -> None:
 
 
 def test_ui_preserves_operational_empty_states() -> None:
-    for path in ("/datasets", "/runs", "/advisories"):
-        response = client.get(path)
+    response = client.get("/runs")
+    assert response.status_code == 200
+    assert "Bounded source interval" in response.text
+    advisories = client.get("/advisories")
+    assert advisories.status_code == 200
+    assert "No advisory method configured" in advisories.text
 
-        assert response.status_code == 200
-        assert "Not configured" in response.text
-        assert "No mission data, analysis run, or health claim is simulated" in response.text
+
+def test_dataset_page_never_simulates_satellite_data() -> None:
+    response = client.get("/datasets")
+
+    assert response.status_code == 200
+    assert "BIRDS EPS workbooks" in response.text
+    assert "Data not populated" in response.text or "UGUISU" in response.text
+
+
+def test_runs_page_is_source_bound_or_honestly_unavailable() -> None:
+    response = client.get(
+        "/runs",
+        params={
+            "satellite": "UGUISU",
+            "sheet": "23 October 2020",
+            "first_row": 2,
+            "last_row": 101,
+        },
+    )
+
+    assert response.status_code == 200
+    assert "Bounded source interval" in response.text
+    assert "Replay unavailable" in response.text or "EPS battery voltage" in response.text

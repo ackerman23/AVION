@@ -142,4 +142,6 @@ def test_bounded_birds_replay_writes_deterministic_manifest(tmp_path: Path) -> N
     assert first.manifest.run_id == second.manifest.run_id
     assert first.manifest.source_row_count == 2
     assert first.manifest.observation_count > 0
+    assert first.manifest.configuration_id == "default"
+    assert first.manifest.mapping_version == "source-mapping/1"
     assert first.manifest_path.read_text(encoding="utf-8")

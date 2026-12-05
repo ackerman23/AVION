@@ -21,6 +21,8 @@ class ReplayRequest:
     sheet: str
     first_row: int
     last_row: int
+    configuration_id: str = "default"
+    mapping_version: str = "source-mapping/1"
 
     def __post_init__(self) -> None:
         if not self.source_id or not self.satellite or not self.sheet:
@@ -46,6 +48,8 @@ class ReplayManifest:
     evidence_refs: tuple[str, ...]
     identity_sha256: str
     observation_identity_sha256: str
+    configuration_id: str
+    mapping_version: str
 
 
 @dataclass(frozen=True)
@@ -150,6 +154,8 @@ def replay_bounded(
             "sheet": request.sheet,
             "first_row": request.first_row,
             "last_row": request.last_row,
+            "configuration_id": request.configuration_id,
+            "mapping_version": request.mapping_version,
         },
         "source": {
             "commit": source.commit,
@@ -196,6 +202,8 @@ def replay_bounded(
         evidence_refs=replay_payload["evidence_refs"],
         identity_sha256=identity_sha256,
         observation_identity_sha256=replay_payload["observation_identity_sha256"],
+        configuration_id=request.configuration_id,
+        mapping_version=request.mapping_version,
     )
 
     manifest_payload = {
@@ -208,6 +216,8 @@ def replay_bounded(
             "sheet": manifest.replay.sheet,
             "first_row": manifest.replay.first_row,
             "last_row": manifest.replay.last_row,
+            "configuration_id": manifest.configuration_id,
+            "mapping_version": manifest.mapping_version,
         },
         "source": {
             "commit": manifest.source_commit,
@@ -220,6 +230,8 @@ def replay_bounded(
         "evidence_refs": list(manifest.evidence_refs),
         "identity_sha256": manifest.identity_sha256,
         "observation_identity_sha256": manifest.observation_identity_sha256,
+        "configuration_id": manifest.configuration_id,
+        "mapping_version": manifest.mapping_version,
     }
 
     destination_path = Path(destination)

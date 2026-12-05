@@ -35,11 +35,11 @@
       </div>
       <div>
         <dt>Registered datasets</dt>
-        <dd>0</dd>
+        <dd>{{ registered_datasets }}</dd>
       </div>
       <div>
         <dt>Analysis runs</dt>
-        <dd>0</dd>
+        <dd>{{ run_count }}</dd>
       </div>
     </dl>
   </article>
@@ -77,6 +77,134 @@
       <div><strong>Preserve evidence</strong><p>Bind every result to immutable source and configuration identifiers.</p></div>
     </li>
   </ol>
+</section>
+{% elif active_path == "/datasets" %}
+<section class="panel evidence-panel" aria-labelledby="dataset-title">
+  <div class="section-heading">
+    <div>
+      <p class="section-label">Reference source</p>
+      <h2 id="dataset-title">BIRDS EPS workbooks</h2>
+    </div>
+    <span class="section-meta">MIT</span>
+  </div>
+  {% if available %}
+  <dl class="dataset-list">
+    {% for dataset in available %}
+    <div>
+      <dt>{{ dataset.satellite }}</dt>
+      <dd>
+        <strong>{{ dataset.file_name }}</strong>
+        <span>{{ commit[:12] }} · read-only XLSX</span>
+      </dd>
+    </div>
+    {% endfor %}
+  </dl>
+  {% if sheets %}
+  <div class="sheet-list">
+    <p class="section-label">Available sheets</p>
+    {% for sheet_name in sheets %}
+    <span>{{ sheet_name }}</span>
+    {% endfor %}
+  </div>
+  {% endif %}
+  {% else %}
+  <div class="empty-inline">
+    <h3>Data not populated</h3>
+    <p>Run <code>make populate-birds</code>, then return to this workspace.</p>
+  </div>
+  {% endif %}
+</section>
+{% elif active_path == "/runs" %}
+<section class="panel replay-panel" aria-labelledby="replay-title">
+  <div class="section-heading">
+    <div>
+      <p class="section-label">BIRDS EPS replay</p>
+      <h2 id="replay-title">Bounded source interval</h2>
+    </div>
+  </div>
+  <form class="replay-form" method="get" action="/runs">
+    <label>
+      Satellite
+      <select name="satellite">
+        <option value="UGUISU"{% if satellite == "UGUISU" %} selected{% endif %}>UGUISU</option>
+      </select>
+    </label>
+    <label>
+      Sheet
+      <input name="sheet" value="{{ sheet }}" required>
+    </label>
+    <label>
+      First row
+      <input name="first_row" type="number" min="2" value="{{ first_row }}" required>
+    </label>
+    <label>
+      Last row
+      <input name="last_row" type="number" min="2" value="{{ last_row }}" required>
+    </label>
+    <button type="submit">Run replay</button>
+  </form>
+
+  {% if error %}
+  <div class="empty-inline" role="alert">
+    <h3>Replay unavailable</h3>
+    <p>{{ error }}</p>
+  </div>
+  {% elif replay %}
+  <div class="replay-summary">
+    <dl>
+      <div><dt>Run ID</dt><dd>{{ replay.manifest.run_id }}</dd></div>
+      <div><dt>Source rows</dt><dd>{{ replay.manifest.source_row_count }}</dd></div>
+      <div><dt>Observations</dt><dd>{{ replay.manifest.observation_count }}</dd></div>
+      <div><dt>Source SHA-256</dt><dd class="hash-value">{{ replay.manifest.source_sha256 }}</dd></div>
+      <div><dt>Mapping version</dt><dd>{{ replay.manifest.mapping_version }}</dd></div>
+    </dl>
+  </div>
+
+  <figure class="telemetry-plot" aria-labelledby="plot-title">
+    <figcaption>
+      <p class="section-label">Measured evidence</p>
+      <h3 id="plot-title">EPS battery voltage</h3>
+      <span>Unit: V · X-axis: relative seconds · source: UGUISU XLSX</span>
+    </figcaption>
+    <svg viewBox="0 0 720 220" role="img" aria-label="Battery voltage plotted against source-relative seconds">
+      <line x1="48" y1="190" x2="690" y2="190" class="axis-line"></line>
+      <line x1="48" y1="20" x2="48" y2="190" class="axis-line"></line>
+      {% for point in replay.plot_points %}
+        {% set x = 48 + ((point.time - replay.plot_points[0].time) / ((replay.plot_points[-1].time - replay.plot_points[0].time) if replay.plot_points[-1].time != replay.plot_points[0].time else 1)) * 642 %}
+        {% set y = 190 - ((point.value - replay.plot_min) / ((replay.plot_max - replay.plot_min) if replay.plot_max != replay.plot_min else 1)) * 150 %}
+        <circle cx="{{ x|round(2) }}" cy="{{ y|round(2) }}" r="2.2" tabindex="0" aria-label="Row {{ point.row }}, {{ point.value }} V">
+          <title>Source row {{ point.row }} · {{ point.value }} V · {{ point.time }} relative seconds</title>
+        </circle>
+      {% endfor %}
+    </svg>
+  </figure>
+
+  <div class="quality-grid">
+    <section>
+      <p class="section-label">Quality counts</p>
+      <dl class="quality-list">
+        {% for quality, count in replay.manifest.quality_counts.items() %}
+        <div><dt>{{ quality }}</dt><dd>{{ count }}</dd></div>
+        {% endfor %}
+      </dl>
+    </section>
+    <section>
+      <p class="section-label">Evidence references</p>
+      <ul class="evidence-list">
+        {% for ref in replay.manifest.evidence_refs[:12] %}
+        <li><code>{{ ref }}</code></li>
+        {% endfor %}
+      </ul>
+    </section>
+  </div>
+  {% endif %}
+</section>
+{% elif active_path == "/advisories" %}
+<section class="empty-state panel">
+  <p class="section-label">Advisories</p>
+  <h2>No advisory method configured</h2>
+  <p>No fault, health or prediction claim is available until a reviewed method and labeled or synthetic validation basis exist.</p>
+  <a class="button-secondary" href="/runs">Open evidence replay</a>
 </section>
 {% else %}
 <section class="empty-state panel">
