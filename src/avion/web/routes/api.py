@@ -3,7 +3,12 @@
 from fastapi import APIRouter
 from pydantic import BaseModel, Field
 
-from avion.web.services.birds import birds_workbook, replay_context
+from avion.web.services.birds import (
+    BIRDS_WORKBOOKS,
+    birds_workbook,
+    replay_context,
+    workbook_sheets,
+)
 
 router = APIRouter(prefix="/api")
 
@@ -27,6 +32,11 @@ class ReplayRequestModel(BaseModel):
 
 @router.post("/runs/replay")
 def replay(request: ReplayRequestModel) -> dict:
+    if request.satellite not in BIRDS_WORKBOOKS:
+        return {
+            "status": "invalid",
+            "reason": "unknown satellite",
+        }
     if birds_workbook(request.satellite) is None:
         return {
             "status": "unavailable",
@@ -36,6 +46,17 @@ def replay(request: ReplayRequestModel) -> dict:
         return {
             "status": "invalid",
             "reason": "last_row must not precede first_row",
+        }
+    path = birds_workbook(request.satellite)
+    if path is None:
+        return {
+            "status": "unavailable",
+            "reason": "source workbook is not populated",
+        }
+    if request.sheet not in workbook_sheets(path):
+        return {
+            "status": "invalid",
+            "reason": "unknown sheet",
         }
     try:
         result = replay_context(

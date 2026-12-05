@@ -81,7 +81,8 @@ def test_api_replay_route_returns_explicit_unavailable_state() -> None:
     )
 
     assert response.status_code == 200
-    assert response.json()["status"] == "unavailable"
+    assert response.json()["status"] == "invalid"
+    assert response.json()["reason"] == "unknown satellite"
 
 
 def test_plot_points_expose_clickable_source_evidence(synthetic_birds) -> None:
@@ -231,3 +232,35 @@ def test_short_evidence_list_has_no_expander(synthetic_birds) -> None:
     )
 
     assert "Show remaining" not in response.text
+
+
+def test_api_replay_rejects_unknown_sheet(synthetic_birds) -> None:
+    response = client.post(
+        "/api/runs/replay",
+        json={
+            "satellite": "UGUISU",
+            "sheet": "Not a source sheet",
+            "first_row": 2,
+            "last_row": 5,
+        },
+    )
+
+    assert response.status_code == 200
+    assert response.json()["status"] == "invalid"
+    assert response.json()["reason"] == "unknown sheet"
+
+
+def test_api_replay_rejects_reversed_row_range(synthetic_birds) -> None:
+    response = client.post(
+        "/api/runs/replay",
+        json={
+            "satellite": "UGUISU",
+            "sheet": "23 October 2020",
+            "first_row": 10,
+            "last_row": 5,
+        },
+    )
+
+    assert response.status_code == 200
+    assert response.json()["status"] == "invalid"
+    assert response.json()["reason"] == "last_row must not precede first_row"
