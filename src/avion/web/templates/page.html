@@ -206,7 +206,7 @@
           data-time="{{ point.time|round(6) }}"
           data-sheet="{{ replay.sheet }}"
           aria-label="Source row {{ point.row }}, {{ point.value }} volts at {{ point.time }} relative seconds">
-          <circle class="point-hit" cx="{{ x|round(2) }}" cy="{{ y|round(2) }}" r="8"></circle>
+          <circle class="point-hit" cx="{{ x|round(2) }}" cy="{{ y|round(2) }}" r="4"></circle>
           <circle class="point-mark" cx="{{ x|round(2) }}" cy="{{ y|round(2) }}" r="2.2"></circle>
         </g>
       {% endfor %}
