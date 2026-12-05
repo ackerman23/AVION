@@ -70,6 +70,18 @@ def test_empty_plugin_ids_are_rejected() -> None:
         registry.register_analyzer(NoPlugin())
 
 
+def test_duplicate_plugin_ids_are_rejected() -> None:
+    registry = PluginRegistry()
+    registry.register_telemetry_adapter(StubTelemetryAdapter())
+    registry.register_analyzer(StubEPSAnalyzer())
+
+    with pytest.raises(ValueError, match="already registered"):
+        registry.register_telemetry_adapter(StubTelemetryAdapter())
+
+    with pytest.raises(ValueError, match="already registered"):
+        registry.register_analyzer(StubEPSAnalyzer())
+
+
 def test_thermal_stub_returns_no_advisories() -> None:
     result = ThermalStub().analyze(
         (),
