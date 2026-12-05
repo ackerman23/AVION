@@ -4,6 +4,7 @@ import openpyxl
 import pytest
 
 from avion.core.models import DataQuality, ObservationTime
+from avion.core.replay import ReplayRequest, replay_bounded
 from avion.plugins.eps.birds import BIRDSWorkbookAdapter, PARAMETER_MAPPING
 
 
@@ -108,3 +109,37 @@ def test_birds_adapter_rejects_expected_hash_mismatch(tmp_path: Path) -> None:
 
     with pytest.raises(ValueError, match="SHA-256 mismatch"):
         adapter.import_sheet()
+
+
+def test_bounded_birds_replay_writes_deterministic_manifest(tmp_path: Path) -> None:
+    workbook_path = tmp_path / "UGUISU.xlsx"
+    write_workbook(workbook_path, [0, 5, 10])
+    adapter = BIRDSWorkbookAdapter(
+        workbook_path,
+        satellite="UGUISU",
+        sheet_name="23 October 2020",
+    )
+    request = ReplayRequest(
+        source_id="birds:eps",
+        satellite="UGUISU",
+        sheet="23 October 2020",
+        first_row=2,
+        last_row=3,
+    )
+
+    first = replay_bounded(
+        adapter,
+        request,
+        destination=tmp_path / "runs",
+    )
+    second = replay_bounded(
+        adapter,
+        request,
+        destination=tmp_path / "runs-second",
+    )
+
+    assert first.manifest.identity_sha256 == second.manifest.identity_sha256
+    assert first.manifest.run_id == second.manifest.run_id
+    assert first.manifest.source_row_count == 2
+    assert first.manifest.observation_count > 0
+    assert first.manifest_path.read_text(encoding="utf-8")
