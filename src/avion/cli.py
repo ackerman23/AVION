@@ -47,6 +47,8 @@ def _replay_birds(arguments: List[str]) -> int:
         sheet=options.sheet,
         first_row=options.first_row,
         last_row=options.last_row,
+        configuration_id="birds-eps-offline/1",
+        mapping_version="birds-eps-header/1",
     )
     result = replay_bounded(
         adapter,

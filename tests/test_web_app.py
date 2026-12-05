@@ -35,9 +35,232 @@ def test_ui_does_not_simulate_operational_results() -> None:
 
 
 def test_ui_preserves_operational_empty_states() -> None:
-    for path in ("/datasets", "/runs", "/advisories"):
-        response = client.get(path)
+    response = client.get("/runs")
+    assert response.status_code == 200
+    assert "Bounded source interval" in response.text
+    advisories = client.get("/advisories")
+    assert advisories.status_code == 200
+    assert "No advisory method configured" in advisories.text
 
-        assert response.status_code == 200
-        assert "Not configured" in response.text
-        assert "No mission data, analysis run, or health claim is simulated" in response.text
+
+def test_dataset_page_never_simulates_satellite_data() -> None:
+    response = client.get("/datasets")
+
+    assert response.status_code == 200
+    assert "BIRDS EPS workbooks" in response.text
+    assert "Data not populated" in response.text or "UGUISU" in response.text
+
+
+def test_runs_page_is_source_bound_or_honestly_unavailable() -> None:
+    response = client.get(
+        "/runs",
+        params={
+            "satellite": "UGUISU",
+            "sheet": "23 October 2020",
+            "first_row": 2,
+            "last_row": 101,
+        },
+    )
+
+    assert response.status_code == 200
+    assert "Bounded source interval" in response.text
+    assert "Replay unavailable" in response.text or "EPS battery voltage" in response.text
+    assert "validated" in response.text
+    assert "<select" in response.text
+
+
+def test_api_replay_route_returns_explicit_unavailable_state() -> None:
+    response = client.post(
+        "/api/runs/replay",
+        json={
+            "satellite": "UNKNOWN",
+            "sheet": "not present",
+            "first_row": 2,
+            "last_row": 101,
+        },
+    )
+
+    assert response.status_code == 200
+    assert response.json()["status"] == "invalid"
+    assert response.json()["reason"] == "unknown satellite"
+
+
+def test_plot_points_expose_clickable_source_evidence(synthetic_birds) -> None:
+    response = client.get(
+        "/runs",
+        params={
+            "satellite": "UGUISU",
+            "sheet": "23 October 2020",
+            "first_row": 2,
+            "last_row": 5,
+        },
+    )
+
+    assert response.status_code == 200
+    assert response.text.count('class="plot-point"') == 4
+    assert 'data-row="2"' in response.text
+    assert 'data-row="5"' in response.text
+    assert 'data-time="15.0"' in response.text
+    assert "data-point-detail" in response.text
+    assert "Select a point" in response.text
+
+
+def test_runs_page_reports_missing_workbook_without_inventing_data(
+    tmp_path, monkeypatch
+) -> None:
+    from avion.web.services import birds as birds_service
+
+    monkeypatch.setattr(birds_service, "BIRDS_ROOT", tmp_path)
+
+    response = client.get("/runs")
+
+    assert response.status_code == 200
+    assert "Replay unavailable" in response.text
+    assert 'class="plot-point"' not in response.text
+
+
+def test_blank_timestamp_rows_are_reported_not_silently_dropped(synthetic_birds) -> None:
+    from birds_fixtures import write_workbook
+
+    write_workbook(synthetic_birds / "UGUISU.xlsx", [0, 5, None, None, 20])
+
+    response = client.get(
+        "/runs",
+        params={
+            "satellite": "UGUISU",
+            "sheet": "23 October 2020",
+            "first_row": 2,
+            "last_row": 6,
+        },
+    )
+
+    assert response.status_code == 200
+    assert response.text.count('class="plot-point"') == 3
+    assert "2 of 5 source rows not plotted." in response.text
+    assert "Source rows 4\u20135" in response.text
+    assert "not estimated" in response.text
+
+
+def test_complete_interval_shows_no_exclusion_notice(synthetic_birds) -> None:
+    response = client.get(
+        "/runs",
+        params={
+            "satellite": "UGUISU",
+            "sheet": "23 October 2020",
+            "first_row": 2,
+            "last_row": 5,
+        },
+    )
+
+    assert response.status_code == 200
+    assert "not plotted" not in response.text
+
+
+def test_row_ranges_are_compact() -> None:
+    from avion.web.services.birds import _row_ranges
+
+    assert _row_ranges([]) == ""
+    assert _row_ranges([4, 5, 6, 9]) == "4\u20136, 9"
+    assert _row_ranges([7, 7]) == "7"
+
+
+def test_plot_statistics_describe_only_plotted_rows(synthetic_birds) -> None:
+    import openpyxl
+    from birds_fixtures import write_workbook
+
+    from avion.plugins.eps.birds import PARAMETER_MAPPING
+    from avion.web.services.birds import replay_context
+
+    path = synthetic_birds / "UGUISU.xlsx"
+    write_workbook(path, [0, 5, None, 15])
+
+    # Row 4 has no timestamp, so its extreme voltage must not reach the statistics.
+    workbook = openpyxl.load_workbook(path)
+    column = list(PARAMETER_MAPPING).index("Vbat (V)") + 2
+    workbook.active.cell(row=4, column=column, value=9.9)
+    workbook.save(path)
+
+    context = replay_context("UGUISU", "23 October 2020", 2, 5)
+
+    assert context["plot_sample_count"] == 3
+    assert context["plot_maximum"] == 1.0
+    assert context["plot_latest"] == 1.0
+    assert [item["row"] for item in context["plot_excluded"]] == [4]
+
+
+def test_flat_series_reports_true_min_and_max_not_axis_padding(synthetic_birds) -> None:
+    from avion.web.services.birds import replay_context
+
+    context = replay_context("UGUISU", "23 October 2020", 2, 5)
+
+    assert context["plot_minimum"] == context["plot_maximum"] == 1.0
+    assert context["plot_min"] < 1.0 < context["plot_max"]
+
+
+def test_evidence_references_are_in_source_order_and_never_silently_truncated(
+    synthetic_birds,
+) -> None:
+    from birds_fixtures import write_workbook
+
+    write_workbook(synthetic_birds / "UGUISU.xlsx", list(range(0, 75, 5)))
+
+    response = client.get(
+        "/runs",
+        params={
+            "satellite": "UGUISU",
+            "sheet": "23 October 2020",
+            "first_row": 2,
+            "last_row": 16,
+        },
+    )
+
+    assert response.status_code == 200
+    assert "Show remaining 3 of 15 references" in response.text
+    assert response.text.index("row-2<") < response.text.index("row-10<")
+    assert response.text.index("row-10<") < response.text.index("row-16<")
+
+
+def test_short_evidence_list_has_no_expander(synthetic_birds) -> None:
+    response = client.get(
+        "/runs",
+        params={
+            "satellite": "UGUISU",
+            "sheet": "23 October 2020",
+            "first_row": 2,
+            "last_row": 5,
+        },
+    )
+
+    assert "Show remaining" not in response.text
+
+
+def test_api_replay_rejects_unknown_sheet(synthetic_birds) -> None:
+    response = client.post(
+        "/api/runs/replay",
+        json={
+            "satellite": "UGUISU",
+            "sheet": "Not a source sheet",
+            "first_row": 2,
+            "last_row": 5,
+        },
+    )
+
+    assert response.status_code == 200
+    assert response.json()["status"] == "invalid"
+    assert response.json()["reason"] == "unknown sheet"
+
+
+def test_api_replay_rejects_reversed_row_range(synthetic_birds) -> None:
+    response = client.post(
+        "/api/runs/replay",
+        json={
+            "satellite": "UGUISU",
+            "sheet": "23 October 2020",
+            "first_row": 10,
+            "last_row": 5,
+        },
+    )
+
+    assert response.status_code == 200
+    assert response.json()["status"] == "invalid"
+    assert response.json()["reason"] == "last_row must not precede first_row"

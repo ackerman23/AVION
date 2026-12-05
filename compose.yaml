@@ -8,10 +8,15 @@ services:
     read_only: true
     tmpfs:
       - /tmp
+      - /tmp/avion-runs
+    volumes:
+      - ./data/raw/birds:/app/data/raw/birds:ro
     ports:
       - "${AVION_PORT:-8001}:8000"
     environment:
       AVION_HOST: 0.0.0.0
       AVION_PORT: 8000
       AVION_ENVIRONMENT: ${AVION_ENVIRONMENT:-production}
+      AVION_DATA_DIR: /app/data/raw/birds
+      AVION_RUN_DIR: /tmp/avion-runs
     restart: unless-stopped
