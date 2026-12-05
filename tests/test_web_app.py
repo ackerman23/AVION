@@ -84,19 +84,35 @@ def test_api_replay_route_returns_explicit_unavailable_state() -> None:
     assert response.json()["status"] == "unavailable"
 
 
-def test_plot_points_expose_clickable_source_evidence() -> None:
+def test_plot_points_expose_clickable_source_evidence(synthetic_birds) -> None:
     response = client.get(
         "/runs",
         params={
             "satellite": "UGUISU",
             "sheet": "23 October 2020",
             "first_row": 2,
-            "last_row": 101,
+            "last_row": 5,
         },
     )
 
     assert response.status_code == 200
-    assert 'class="plot-point"' in response.text
-    assert "data-row=" in response.text
+    assert response.text.count('class="plot-point"') == 4
+    assert 'data-row="2"' in response.text
+    assert 'data-row="5"' in response.text
+    assert 'data-time="15.0"' in response.text
     assert "data-point-detail" in response.text
     assert "Select a point" in response.text
+
+
+def test_runs_page_reports_missing_workbook_without_inventing_data(
+    tmp_path, monkeypatch
+) -> None:
+    from avion.web.services import birds as birds_service
+
+    monkeypatch.setattr(birds_service, "BIRDS_ROOT", tmp_path)
+
+    response = client.get("/runs")
+
+    assert response.status_code == 200
+    assert "Replay unavailable" in response.text
+    assert 'class="plot-point"' not in response.text

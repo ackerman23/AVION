@@ -1,35 +1,11 @@
 from pathlib import Path
 
-import openpyxl
 import pytest
+from birds_fixtures import write_workbook
 
 from avion.core.models import DataQuality, ObservationTime
 from avion.core.replay import ReplayRequest, replay_bounded
-from avion.plugins.eps.birds import BIRDSWorkbookAdapter, PARAMETER_MAPPING
-
-
-def write_workbook(path: Path, timestamp_values: list[object]) -> None:
-    workbook = openpyxl.Workbook()
-    sheet = workbook.active
-    sheet.title = "23 October 2020"
-    sheet.append(("Time Stamp", *PARAMETER_MAPPING))
-
-    for row_number, timestamp in enumerate(timestamp_values, start=2):
-        row: list[object] = [timestamp]
-        for header in tuple(PARAMETER_MAPPING):
-            if header in ("Tpy (raw)", "Vbat (raw)", "Ibatt(raw)", "Tbatt raw)"):
-                row.append("06AD")
-            elif header == "Tpy (\u00b0C)":
-                row.append(-1.47)
-            elif header.endswith("(raw)") or "(raw)" in header:
-                row.append("06AD")
-            elif "(V)" in header or "(mV)" in header or "(mA)" in header or "\u2103" in header:
-                row.append(1.0)
-            else:
-                row.append("06AD")
-        sheet.append(row)
-
-    workbook.save(path)
+from avion.plugins.eps.birds import BIRDSWorkbookAdapter
 
 
 def test_birds_adapter_maps_raw_and_converted_observations(tmp_path: Path) -> None:
