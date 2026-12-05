@@ -1,6 +1,6 @@
 > **Document control**
 >
-> Document ID: AVION-BLR-001 | Revision: 0.1 | Status: Baseline / Draft for project review
+> Document ID: AVION-BLR-001 | Revision: 0.2 | Status: Interim implementation review
 > Owner: AVION Project Lead | Effective date: 2026-12-04
 > Change authority: Project Owner | Classification: Internal project engineering
 
@@ -62,3 +62,29 @@ advisory record.
 Recommendation: **Accept with actions**. The scope and BIRDS assessment are sufficient
 to begin M1 planning. M1 implementation shall not begin until open M1 entry actions
 are assigned and the project owner records acceptance or approved deviations.
+
+## 8. Implementation verification added after the initial review
+
+The evidence-first vertical slice is now executable:
+
+- Canonical observations, source provenance and relative time.
+- Read-only BIRDS EPS workbook population and quality assessment.
+- Bounded replay and deterministic run manifests.
+- A source-bound evidence UI with real points, gaps and manifest references.
+- A generic plugin registry and no-result thermal stub.
+- Repository branch protection, contribution guidance and baseline CI.
+
+These results strengthen the architecture decision but do not close the missing M1
+actions: stakeholder/workflow definition, label protocol, workload targets, safety
+classification and operator validation.
+
+## 9. Revised next gate
+
+The next gate is not another core subsystem or analysis module. The next gate is:
+
+1. Close the open M0 requirements audit and review-package actions.
+2. Record the owner decision and M1 owners/dates.
+3. Select representatives for issue #17.
+4. Begin only one bounded M1 use case from the approved stakeholder workflow.
+
+P3 adapter and plugin issues (#24-#29) do not block M0 closeout or M1 definition.
