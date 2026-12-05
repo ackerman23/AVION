@@ -97,6 +97,12 @@ AVION treats spacecraft data as untrusted and analysis output as advisory. Comma
 
 Baseline **M0 / 0.1**. The current scope is an executable architecture and controlled documentation baseline. Flight hardware, mission interfaces, validated labels, qualification evidence, and ECSS compliance claims are not assumed.
 
+## Contributing
+
+See [CONTRIBUTING.md](CONTRIBUTING.md) and the pull request template. Adapter,
+plugin and source-data changes require focused tests, license review and owner
+approval through a pull request.
+
 ## License
 
 AVION is licensed under the [Apache License 2.0](LICENSE). Third-party source data and dependencies retain their respective licenses and notices.
