@@ -9,6 +9,7 @@ from avion.core.models import (
     SourceReference,
     TelemetryObservation,
 )
+from avion.core.replay import ReplayManifest, ReplayRequest, ReplayResult, replay_bounded
 
 __all__ = [
     "AdvisoryResult",
@@ -18,4 +19,8 @@ __all__ = [
     "ObservationTime",
     "SourceReference",
     "TelemetryObservation",
+    "ReplayManifest",
+    "ReplayRequest",
+    "ReplayResult",
+    "replay_bounded",
 ]
