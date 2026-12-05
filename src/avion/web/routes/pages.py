@@ -11,6 +11,7 @@ from avion.web.services.birds import (
     BIRDS_ROOT,
     BIRDS_WORKBOOKS,
     RUN_ROOT,
+    VALIDATED_SATELLITES,
     birds_workbook,
     replay_context,
     workbook_sheets,
@@ -93,6 +94,8 @@ def runs(
         sheet=sheet,
         first_row=first_row,
         last_row=last_row,
+        validated_satellites=VALIDATED_SATELLITES,
+        available_sheets=workbook_sheets(path) if path is not None else [],
     )
 
 

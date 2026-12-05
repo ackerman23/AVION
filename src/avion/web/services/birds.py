@@ -19,6 +19,7 @@ BIRDS_WORKBOOKS = {
 BIRDS_ROOT = Path(os.getenv("AVION_DATA_DIR", "data/raw/birds")) / BIRDS_COMMIT
 RUN_ROOT = Path(os.getenv("AVION_RUN_DIR", "data/runs"))
 UGUISU_SHA256 = "4eac4d50e584ac96ba94936b6cd6fe6140b3ab862153b87408bd6911ca88c140"
+VALIDATED_SATELLITES = ("UGUISU",)
 
 
 def birds_workbook(satellite: str) -> Optional[Path]:
@@ -96,6 +97,18 @@ def replay_context(
                 "row": value.source_reference.row,
             })
 
+    x_min = plot_points[0]["time"] if plot_points else 0.0
+    x_max = plot_points[-1]["time"] if plot_points else 0.0
+    plot_y_ticks = [
+        minimum + (maximum - minimum) * index / 4
+        for index in range(5)
+    ]
+    plot_x_ticks = [
+        x_min + (x_max - x_min) * index / 4
+        for index in range(5)
+    ]
+    plot_latest = numeric_values[-1] if numeric_values else None
+
     return {
         "manifest": result.manifest,
         "manifest_path": str(result.manifest_path),
@@ -103,6 +116,12 @@ def replay_context(
         "plot_points": plot_points,
         "plot_min": minimum,
         "plot_max": maximum,
+        "plot_minimum": minimum,
+        "plot_maximum": maximum,
+        "plot_latest": plot_latest,
+        "plot_sample_count": len(plot_points),
+        "plot_y_ticks": plot_y_ticks,
+        "plot_x_ticks": plot_x_ticks,
         "satellite": satellite,
         "sheet": sheet,
         "first_row": first_row,

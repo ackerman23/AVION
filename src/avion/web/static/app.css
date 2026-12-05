@@ -657,6 +657,48 @@ h2 {
   stroke-width: 1;
 }
 
+.grid-line {
+  stroke: #dde1e4;
+  stroke-width: 1;
+}
+
+.axis-label {
+  fill: #666d73;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 9px;
+}
+
+.plot-summary {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  margin: 10px 0 0;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  background: #fff;
+}
+
+.plot-summary div {
+  min-height: 52px;
+  padding: 8px 10px;
+}
+
+.plot-summary div + div {
+  border-left: 1px solid var(--line);
+}
+
+.plot-summary dt {
+  color: var(--muted);
+  font-size: 10px;
+  margin-bottom: 5px;
+}
+
+.plot-summary dd {
+  margin: 0;
+  font-size: 12px;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
+
 .telemetry-plot circle {
   fill: #315f66;
   stroke: #fff;

@@ -65,6 +65,8 @@ def test_runs_page_is_source_bound_or_honestly_unavailable() -> None:
     assert response.status_code == 200
     assert "Bounded source interval" in response.text
     assert "Replay unavailable" in response.text or "EPS battery voltage" in response.text
+    assert "validated" in response.text
+    assert "<select" in response.text
 
 
 def test_api_replay_route_returns_explicit_unavailable_state() -> None:
