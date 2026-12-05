@@ -73,53 +73,60 @@ def replay_context(
         for observation in result.observations
         if observation.parameter_id == "EPS.BATTERY.VOLTAGE.V"
     ]
-    numeric_values = [
-        float(value.value)
-        for value in values
-        if isinstance(value.value, (int, float))
-    ]
-    minimum = min(numeric_values) if numeric_values else 0.0
-    maximum = max(numeric_values) if numeric_values else 0.0
-    if maximum == minimum:
-        maximum = minimum + 1.0
 
     plot_points = []
+    plot_excluded = []
     for value in values:
-        event_time = value.event_time
-        if not hasattr(event_time, "relative_seconds"):
-            continue
-        if event_time.relative_seconds is None:
-            continue
-        if isinstance(value.value, (int, float)):
+        row = value.source_reference.row
+        relative_seconds = getattr(value.event_time, "relative_seconds", None)
+        if relative_seconds is None:
+            plot_excluded.append({"row": row, "reason": "timestamp unresolved"})
+        elif not isinstance(value.value, (int, float)):
+            plot_excluded.append({"row": row, "reason": "value blank"})
+        else:
             plot_points.append({
-                "time": event_time.relative_seconds,
+                "time": relative_seconds,
                 "value": float(value.value),
-                "row": value.source_reference.row,
+                "row": row,
             })
+
+    # Statistics describe only what is drawn, never rows left out of the plot.
+    plotted_values = [point["value"] for point in plot_points]
+    minimum = min(plotted_values) if plotted_values else 0.0
+    maximum = max(plotted_values) if plotted_values else 0.0
+    plot_latest = plotted_values[-1] if plotted_values else None
+
+    # The axis is widened for a flat series; the displayed statistics are not.
+    axis_min, axis_max = minimum, maximum
+    if axis_max == axis_min:
+        axis_min -= 0.5
+        axis_max += 0.5
 
     x_min = plot_points[0]["time"] if plot_points else 0.0
     x_max = plot_points[-1]["time"] if plot_points else 0.0
     plot_y_ticks = [
-        minimum + (maximum - minimum) * index / 4
+        axis_min + (axis_max - axis_min) * index / 4
         for index in range(5)
     ]
     plot_x_ticks = [
         x_min + (x_max - x_min) * index / 4
         for index in range(5)
     ]
-    plot_latest = numeric_values[-1] if numeric_values else None
 
     return {
         "manifest": result.manifest,
         "manifest_path": str(result.manifest_path),
         "observations": result.observations,
         "plot_points": plot_points,
-        "plot_min": minimum,
-        "plot_max": maximum,
+        "plot_min": axis_min,
+        "plot_max": axis_max,
         "plot_minimum": minimum,
         "plot_maximum": maximum,
         "plot_latest": plot_latest,
         "plot_sample_count": len(plot_points),
+        "plot_excluded": plot_excluded,
+        "plot_excluded_rows": _row_ranges([item["row"] for item in plot_excluded]),
+        "evidence_refs": sorted(result.manifest.evidence_refs, key=_evidence_row),
         "plot_y_ticks": plot_y_ticks,
         "plot_x_ticks": plot_x_ticks,
         "satellite": satellite,
@@ -127,3 +134,31 @@ def replay_context(
         "first_row": first_row,
         "last_row": last_row,
     }
+
+
+def _row_ranges(rows: list[int]) -> str:
+    """Compact sorted rows, e.g. [4, 5, 6, 9] -> '4–6, 9'."""
+    ordered = sorted(set(rows))
+    if not ordered:
+        return ""
+    groups = []
+    start = previous = ordered[0]
+    for row in ordered[1:]:
+        if row == previous + 1:
+            previous = row
+            continue
+        groups.append((start, previous))
+        start = previous = row
+    groups.append((start, previous))
+    return ", ".join(
+        str(first) if first == last else f"{first}\u2013{last}"
+        for first, last in groups
+    )
+
+
+def _evidence_row(reference: str) -> int:
+    """Numeric row of '<file>#<sheet>:row-N' so rows display in source order.
+
+    The manifest keeps its own text ordering so existing run identities are unchanged.
+    """
+    return int(reference.rsplit("row-", 1)[1])

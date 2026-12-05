@@ -181,6 +181,12 @@
         <div><dt>Maximum</dt><dd>{{ replay.plot_maximum|round(3) }} V</dd></div>
         <div><dt>Latest</dt><dd>{{ replay.plot_latest|round(3) if replay.plot_latest is not none else "Not available" }}{% if replay.plot_latest is not none %} V{% endif %}</dd></div>
       </dl>
+      {% if replay.plot_excluded %}
+      <p class="plot-notice" role="note">
+        <strong>{{ replay.plot_excluded|length }} of {{ replay.plot_excluded|length + replay.plot_sample_count }} source rows not plotted.</strong>
+        Source rows {{ replay.plot_excluded_rows }} have no usable timestamp or value. They are left out of the plot, not estimated.
+      </p>
+      {% endif %}
     </figcaption>
     <svg viewBox="0 0 720 220" role="img" aria-label="Battery voltage plotted against source-relative seconds">
       <line x1="48" y1="190" x2="690" y2="190" class="axis-line"></line>
@@ -235,10 +241,20 @@
     <section>
       <p class="section-label">Evidence references</p>
       <ul class="evidence-list">
-        {% for ref in replay.manifest.evidence_refs[:12] %}
+        {% for ref in replay.evidence_refs[:12] %}
         <li><code>{{ ref }}</code></li>
         {% endfor %}
       </ul>
+      {% if replay.evidence_refs|length > 12 %}
+      <details class="evidence-more">
+        <summary>Show remaining {{ replay.evidence_refs|length - 12 }} of {{ replay.evidence_refs|length }} references</summary>
+        <ul class="evidence-list">
+          {% for ref in replay.evidence_refs[12:] %}
+          <li><code>{{ ref }}</code></li>
+          {% endfor %}
+        </ul>
+      </details>
+      {% endif %}
     </section>
   </div>
   {% endif %}

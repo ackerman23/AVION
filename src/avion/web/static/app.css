@@ -705,6 +705,24 @@ h2 {
   stroke-width: 1;
 }
 
+.plot-notice {
+  margin: 10px 0 0;
+  padding: 9px 11px;
+  border: 1px solid var(--line-strong);
+  border-left: 3px solid var(--accent);
+  border-radius: 4px;
+  background: #fff;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.plot-notice strong {
+  display: block;
+  color: var(--ink);
+  font-weight: 650;
+}
+
 .point-hit {
   fill: transparent;
   stroke: transparent;
@@ -955,4 +973,27 @@ button:focus-visible {
     border-top: 1px solid var(--line);
     padding-left: 0;
   }
+}
+
+.evidence-more {
+  margin-top: 8px;
+}
+
+.evidence-more summary {
+  min-height: 32px;
+  display: flex;
+  align-items: center;
+  color: var(--accent);
+  font-size: 12px;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.evidence-more summary:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+
+.evidence-more .evidence-list {
+  margin-top: 6px;
 }
