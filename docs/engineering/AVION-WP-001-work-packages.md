@@ -23,6 +23,21 @@ exit check passes and the owner accepts it.
 | WP-X | Extension path | #13 | WP-1.1 | Documented and tested plugin path for a second subsystem (e.g. thermal) |
 | WP-1.5 | Operator validation | #17 | WP-1.4 | Real operator/engineer feedback records whether the evidence workflow is useful |
 
+## 1.1 Current implementation status
+
+The first implementation slice is complete through WP-1.4:
+
+- **WP-1.1 / #9:** canonical observations, relative and absolute time, quality and provenance.
+- **WP-1.2 / #10:** read-only BIRDS EPS workbook import, source hashes and quality reports.
+- **WP-1.3 / #11:** bounded replay and reproducible run manifests.
+- **WP-1.4 / #12:** source-bound dataset, replay and evidence UI.
+- **WP-X / #13:** plugin registry, thermal stub and architecture boundary guide.
+- **Governance / #1:** branch protection, baseline CI and contribution rules.
+
+This implementation does not add detection, diagnosis, health or prognostic analysis.
+It proves the evidence-first foundation and should not be described as an operating
+health-monitoring product.
+
 ## 2. M0 packages
 
 ### WP-0.1 Governance and baseline
