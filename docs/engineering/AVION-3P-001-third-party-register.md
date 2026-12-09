@@ -13,7 +13,7 @@ Record product, purpose, version, source, license, transitive dependencies, modi
 
 | Product | Intended use | Candidate license / source | Status and checks |
 |---|---|---|---|
-| Yamcs | Telemetry, MDB, archive/replay | Open source; verify selected release license and notices | Preferred infrastructure candidate; version and plugin inventory TBD. |
+| Yamcs | Telemetry, MDB, archive/replay | Open source; verify selected release license and notices | Read-only client integration candidate pinned as `yamcs-client==2.2.0`; server/Yamcs release remains TBD. No command or uplink path is enabled. |
 | OpenC3 COSMOS | Existing telemetry/command operations capabilities | Verify edition-specific license and terms | Evaluate; AVION remains read-only and does not enable command use. |
 | Open MCT | Visualization and mission operations displays | Verify current release license and notices | Evaluate reuse; version and extension terms TBD. |
 | NASA cFS | Future flight-software integration/simulation | Verify release-specific NASA/open-source licensing and third-party notices | Future environment only; not flight qualification. |

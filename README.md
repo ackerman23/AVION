@@ -57,6 +57,9 @@ Open <http://127.0.0.1:8000>. The UI intentionally does not simulate mission dat
 | `make test` | Run the test suite |
 | `make baseline` | Check document control and internal links |
 | `make docker-up` | Build and run the read-only container service |
+| `make sources` | List currently supported replay source wrappers |
+| `make replay-birds` | Run the bounded BIRDS workbook replay |
+| `make replay-yamcs INSTANCE=... PARAMETER=... START=... STOP=...` | Read a bounded Yamcs Parameter Archive interval |
 
 Copy `.env.example` to `.env` only when local overrides are required.
 
@@ -86,6 +89,7 @@ The baseline documents are maintained as immutable `AVION-{DISCIPLINE}-{NNN}` re
 | Assurance | [V&V](docs/engineering/AVION-VVP-001-vv-plan.md), [tests](docs/engineering/AVION-TST-001-test-specifications.md), [security](docs/engineering/AVION-SPA-001-spa-security-plan.md) |
 | Control | [Configuration](docs/engineering/AVION-CMP-001-configuration-management.md), [risk](docs/engineering/AVION-RSK-001-risk-register.md), [third parties](docs/engineering/AVION-3P-001-third-party-register.md) |
 | M0 records | [Dataset assessment](docs/engineering/AVION-DATA-001-birds-eps-assessment.md), [audit](docs/engineering/AVION-AUD-001-m0-baseline-audit.md), [review package](docs/engineering/AVION-BLR-001-m0-review-package.md) |
+| Delivery direction | [Evidence replay direction](docs/engineering/AVION-RD-001-evidence-replay-direction.md), [issue priority plan](docs/engineering/AVION-ISSUE-001-priority-plan.md) |
 
 Reusable forms are available for [requirements](docs/templates/requirement-record.md), [tests](docs/templates/test-case.md), and [reviews](docs/templates/review-record.md).
 

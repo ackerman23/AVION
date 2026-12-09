@@ -23,6 +23,19 @@ The plan uses M0 as project/documentation baseline and M1–M8 as eight developm
 | M7 — Ground advisory acceptance | Independent V&V, operator evaluation, controlled release package, assurance and license review. | Full approved system/software regression | All P1 verified; acceptance scenarios pass; no open critical defects; deviations approved; baseline released. |
 | M8 — Portability and future integration assessment | Ground-to-edge packaging profile; PyTorch/ONNX parity; cFS simulation/interface study; future scope proposal. | SYS-TC-011/013; SW-TC-011 | Portability and resource evidence reviewed; future onboard scope approved or explicitly deferred. No flight qualification claim. |
 
+## 2.1 Evidence-replay gate
+
+Before M3/M4 analytics, complete:
+
+1. BIRDS/EPS bounded replay with provenance and quality.
+2. A Yamcs XTCE/Parameter Archive replay fixture with no command route.
+3. A generic source wrapper with the same reviewable manifest shape.
+4. Structured review by 2-3 operators or mission engineers.
+
+M3 and later analytics proceed only after `AVION-ISSUE-001` records an accepted
+operator need and a data/label basis. The approved alternative is to revise or stop
+the project if existing ground systems already satisfy the workflow.
+
 ## 3. Illustrative roadmap
 
 The schedule below is a planning assumption for sequencing purposes, not an approved commitment. Calendar dates, staffing, budget, mission data availability, review authorities, and acceptance criteria remain subject to project-owner approval. The implementation starts with replay, data quality, and provenance before anomaly detection or machine learning, so later analytics are built on controlled and reproducible inputs.
