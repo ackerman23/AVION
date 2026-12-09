@@ -194,7 +194,7 @@ def runs(
         if yamcs_window == "last_session" and harness_state.get("started_at") and harness_state.get("stopped_at"):
             resolved_start = harness_state["started_at"]
             resolved_stop = harness_state["stopped_at"]
-        elif yamcs_window == "custom" and raw_start and raw_stop:
+        elif yamcs_window in {"custom", "saved"} and raw_start and raw_stop:
             resolved_start = parse_picker_utc(raw_start).isoformat()
             resolved_stop = parse_picker_utc(raw_stop).isoformat()
         elif raw_start and raw_stop and yamcs_window not in PRESET_COUNTS:
@@ -219,6 +219,7 @@ def runs(
 
     start_picker = yamcs_replay["start_picker"] if yamcs_replay else ""
     stop_picker = yamcs_replay["stop_picker"] if yamcs_replay else ""
+    harness_error = (request.query_params.get("harness_error") or "").strip()
 
     return render(
         request,
@@ -230,12 +231,15 @@ def runs(
         yamcs_window_presets=WINDOW_PRESETS,
         yamcs_parameter=yamcs_parameter,
         yamcs_window=yamcs_window,
+        yamcs_exact_start=resolved_start,
+        yamcs_exact_stop=resolved_stop,
         yamcs_start_picker=start_picker,
         yamcs_stop_picker=stop_picker,
         yamcs_replay=yamcs_replay,
         yamcs_error=yamcs_error,
         yamcs_runs=recent_yamcs_runs(),
         yamcs_harness=harness_state,
+        harness_error=harness_error,
     )
 
 
@@ -252,6 +256,9 @@ async def runs_harness_start(request: Request) -> RedirectResponse:
         harness.start(mode=mode, interval=interval)
     except PermissionError as exc:
         raise HTTPException(status_code=403, detail=str(exc)) from exc
+    except (ValueError, FileNotFoundError) as exc:
+        query = urlencode({"source": "yamcs", "harness_error": str(exc)})
+        return RedirectResponse(url=f"/runs?{query}", status_code=303)
     return RedirectResponse(url="/runs?source=yamcs", status_code=303)
 
 

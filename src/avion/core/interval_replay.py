@@ -28,6 +28,7 @@ def _canonical_json(payload: Any) -> bytes:
         sort_keys=True,
         separators=(",", ":"),
         ensure_ascii=True,
+        allow_nan=False,
     ).encode("utf-8")
 
 
@@ -147,7 +148,7 @@ def replay_interval(
     destination_path.mkdir(parents=True, exist_ok=True)
     manifest_path = destination_path / f"{run_id}.json"
     manifest_path.write_text(
-        json.dumps(manifest, sort_keys=True, indent=2, ensure_ascii=True) + "\n",
+        json.dumps(manifest, sort_keys=True, indent=2, ensure_ascii=True, allow_nan=False) + "\n",
         encoding="utf-8",
     )
 

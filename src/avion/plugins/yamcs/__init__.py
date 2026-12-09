@@ -26,6 +26,7 @@ Mapping rules (AVION-ICD-001, Yamcs archive interface):
 from __future__ import annotations
 
 from datetime import datetime, timezone
+import math
 from typing import Any, Iterable, Mapping, Optional
 
 from avion.core.models import (
@@ -76,10 +77,16 @@ def normalise_value(value: Any) -> tuple[Any, Optional[str]]:
     """Return a JSON-safe canonical value and an optional encoding note.
 
     Returns ``(None, reason)`` when the Yamcs value type is not supported by the
-    canonical observation contract.
+    canonical observation contract (including non-finite IEEE-754 floats).
     """
 
-    if value is None or isinstance(value, (bool, int, float, str)):
+    if value is None or isinstance(value, (bool, str)):
+        return value, None
+    if isinstance(value, float):
+        if not math.isfinite(value):
+            return None, "unsupported non-finite float value"
+        return value, None
+    if isinstance(value, int):
         return value, None
     if isinstance(value, (bytes, bytearray)):
         return bytes(value).hex(), "hex"
@@ -88,7 +95,10 @@ def normalise_value(value: Any) -> tuple[Any, Optional[str]]:
     if isinstance(value, (list, tuple)) and all(
         isinstance(item, (int, float)) and not isinstance(item, bool) for item in value
     ):
-        return [float(item) for item in value], None
+        floats = [float(item) for item in value]
+        if not all(math.isfinite(item) for item in floats):
+            return None, "unsupported non-finite float value in array"
+        return floats, None
     return None, f"unsupported Yamcs value type: {type(value).__name__}"
 
 

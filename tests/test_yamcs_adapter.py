@@ -225,3 +225,45 @@ def test_interval_replay_run_id_is_reproducible_across_timezones_and_hosts(tmp_p
         "unknown": 1,
         "valid": 6,
     }
+
+
+def test_normalise_value_rejects_nan_and_infinity(tmp_path: Path) -> None:
+    """Non-finite IEEE-754 floats must degrade to INVALID and never emit illegal JSON."""
+    import json
+
+    for bad in (float("nan"), float("inf"), float("-inf"), [1.0, float("nan")]):
+        val, note = normalise_value(bad)
+        assert val is None
+        assert note and "non-finite" in note
+
+    nan_pv = parameter_value(
+        {
+            "id": {"name": "/AVION/EPS/BatteryVoltage"},
+            "rawValue": {"type": "UINT32", "uint32Value": 0},
+            "engValue": {"type": "DOUBLE", "doubleValue": "NaN"},
+            "generationTime": "2025-01-02T12:00:00Z",
+            "acquisitionStatus": "ACQUIRED",
+        }
+    )
+    adapter = YamcsArchiveAdapter(
+        FixtureArchive([nan_pv]),
+        instance="avion-eps",
+        parameters=["/AVION/EPS/BatteryVoltage"],
+        start=utc("2025-01-02T12:00:00Z"),
+        stop=utc("2025-01-02T12:01:00Z"),
+        mdb_revision="xtce-1.0",
+        parameter_units={"/AVION/EPS/BatteryVoltage": "V"},
+    )
+    req = IntervalReplayRequest(
+        source_id=adapter.source_id,
+        parameters=adapter.parameters,
+        start=adapter.start,
+        stop=adapter.stop,
+        source_revision="xtce-1.0",
+    )
+    result = replay_interval(adapter, req, destination=tmp_path)
+    eng = next(o for o in result.observations if o.parameter_id.endswith(".ENG"))
+    assert eng.quality is DataQuality.INVALID
+    assert eng.value == ""
+    parsed = json.loads(result.manifest_path.read_text(encoding="utf-8"))
+    assert parsed["quality_counts"] == {"invalid": 1, "valid": 1}

@@ -355,7 +355,7 @@
     <dl class="plot-summary harness-summary">
       <div><dt>Packets sent</dt><dd data-harness-count>{{ yamcs_harness.packets_sent }}</dd></div>
       <div><dt>Captured start (UTC)</dt><dd class="mono-cell" data-harness-start-utc>{{ yamcs_harness.started_at or "—" }}</dd></div>
-      <div><dt>Latest packet</dt><dd data-harness-last>{{ yamcs_harness.last_frame or "—" }}</dd></div>
+      <div><dt>Latest packet</dt><dd aria-live="polite" data-harness-last>{{ ("Error: " ~ harness_error) if harness_error else (yamcs_harness.last_frame or "—") }}</dd></div>
     </dl>
   </form>
   {% endif %}
@@ -376,12 +376,17 @@
         {% if yamcs_harness.started_at and yamcs_harness.stopped_at %}
         <option value="last_session"{% if yamcs_window == "last_session" %} selected{% endif %}>Latest sender session</option>
         {% endif %}
+        {% if yamcs_window == "saved" %}
+        <option value="saved" selected>Saved manifest interval</option>
+        {% endif %}
         {% for key, label, _count in yamcs_window_presets %}
         <option value="{{ key }}"{% if yamcs_window == key %} selected{% endif %}>{{ label }}</option>
         {% endfor %}
         <option value="custom"{% if yamcs_window == "custom" %} selected{% endif %}>Custom date &amp; time…</option>
       </select>
     </label>
+    <input type="hidden" name="yamcs_start" value="{{ yamcs_exact_start }}" data-exact-date{% if yamcs_window not in ('saved', 'last_session') %} disabled{% endif %}>
+    <input type="hidden" name="yamcs_stop" value="{{ yamcs_exact_stop }}" data-exact-date{% if yamcs_window not in ('saved', 'last_session') %} disabled{% endif %}>
     <label class="custom-date-field"{% if yamcs_window != 'custom' %} hidden{% endif %} data-custom-date>
       From (UTC)
       <input name="yamcs_start" type="datetime-local" step="1" value="{{ yamcs_start_picker }}" data-yamcs-start{% if yamcs_window != 'custom' %} disabled{% endif %}>
@@ -462,7 +467,10 @@
           data-status="{{ point.status }}"
           aria-label="{{ point.value }} {{ point.unit }} at {{ point.utc }} ({{ point.status }})">
           <circle class="point-hit" cx="{{ point.svg_x }}" cy="{{ point.svg_y }}" r="5"></circle>
-          <circle class="point-mark" cx="{{ point.svg_x }}" cy="{{ point.svg_y }}" r="2.6"></circle>
+          {% if point.limit_violation %}
+          <circle class="point-ring" cx="{{ point.svg_x }}" cy="{{ point.svg_y }}" r="5.2"></circle>
+          {% endif %}
+          <circle class="point-mark" cx="{{ point.svg_x }}" cy="{{ point.svg_y }}" r="{{ 3.0 if point.limit_violation else 2.5 }}"></circle>
         </g>
       {% endfor %}
     </svg>
@@ -521,7 +529,7 @@
     <ul class="yamcs-run-links">
       {% for run in yamcs_runs %}
       <li>
-        <a href="/runs?source=yamcs&amp;yamcs_window=custom&amp;yamcs_parameter={{ yamcs_parameter|urlencode }}&amp;yamcs_start={{ run.start|urlencode }}&amp;yamcs_stop={{ run.stop|urlencode }}">
+        <a href="/runs?source=yamcs&amp;yamcs_window=saved&amp;yamcs_parameter={{ yamcs_parameter|urlencode }}&amp;yamcs_start={{ run.start|urlencode }}&amp;yamcs_stop={{ run.stop|urlencode }}">
           <code>{{ run.run_id }}</code>
           <span>{{ run.observation_count }} obs · {{ run.limit_violation_count }} limit violations · {{ run.start }} → {{ run.stop }}</span>
         </a>

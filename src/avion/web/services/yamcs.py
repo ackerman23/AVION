@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import math
 import os
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
@@ -113,6 +114,14 @@ def parse_picker_utc(value: str) -> datetime:
     return parsed.astimezone(timezone.utc)
 
 
+def _default_client_factory():
+    try:
+        from yamcs.client import YamcsClient
+    except ImportError as exc:
+        raise RuntimeError("Yamcs support is not installed. Run: uv sync --extra yamcs") from exc
+    return YamcsClient
+
+
 def resolve_archive_window(
     *,
     plot_parameter: str,
@@ -124,9 +133,7 @@ def resolve_archive_window(
     """Resolve exact [start, stop) UTC timestamps for the latest N archived samples."""
 
     if client_factory is None:
-        from yamcs.client import YamcsClient
-
-        client_factory = YamcsClient
+        client_factory = _default_client_factory()
 
     target_host = host or yamcs_host()
     target_instance = instance or yamcs_instance()
@@ -202,9 +209,7 @@ def yamcs_replay_context(
         selected_params.append(plot_parameter)
 
     if client_factory is None:
-        from yamcs.client import YamcsClient
-
-        client_factory = YamcsClient
+        client_factory = _default_client_factory()
 
     target_host = host or yamcs_host()
     target_instance = instance or yamcs_instance()
@@ -272,9 +277,10 @@ def yamcs_replay_context(
     for obs in eng_observations:
         ts = _obs_utc(obs)
         if (
-            obs.quality is DataQuality.MISSING
+            obs.quality in {DataQuality.MISSING, DataQuality.INVALID}
             or not isinstance(obs.value, (int, float))
             or isinstance(obs.value, bool)
+            or not math.isfinite(float(obs.value))
         ):
             plot_excluded.append(
                 {
@@ -311,14 +317,15 @@ def yamcs_replay_context(
 
         x_min = plot_points[0]["time"]
         x_max = plot_points[-1]["time"]
+        x_axis_min = 0.0 if x_max == x_min else x_min
+        x_axis_max = 1.0 if x_max == x_min else x_max
         plot_y_ticks = [axis_min + (axis_max - axis_min) * index / 4 for index in range(5)]
-        plot_x_ticks = [x_min + (x_max - x_min) * index / 4 for index in range(5)]
+        plot_x_ticks = [x_axis_min + (x_axis_max - x_axis_min) * index / 4 for index in range(5)]
 
         for pt in plot_points:
-            pt["svg_x"] = (
-                369.0
-                if x_max == x_min
-                else round(48.0 + ((pt["time"] - x_min) / (x_max - x_min)) * 642.0, 2)
+            pt["svg_x"] = round(
+                48.0 + ((pt["time"] - x_axis_min) / (x_axis_max - x_axis_min)) * 642.0,
+                2,
             )
             pt["svg_y"] = round(
                 190.0 - ((pt["value"] - axis_min) / (axis_max - axis_min)) * 170.0,
@@ -342,6 +349,13 @@ def yamcs_replay_context(
     else:
         window_range_label = f"{start_dt.strftime('%m-%d %H:%M:%S')} \u2192 {stop_dt.strftime('%m-%d %H:%M:%S')} UTC"
 
+    start_floor = start_dt.replace(microsecond=0)
+    stop_ceil = stop_dt.replace(microsecond=0) + (
+        timedelta(seconds=1) if stop_dt.microsecond > 0 else timedelta(0)
+    )
+    if stop_ceil <= start_floor:
+        stop_ceil = start_floor + timedelta(seconds=1)
+
     return {
         "status": "ok",
         "run_id": result.run_id,
@@ -353,8 +367,10 @@ def yamcs_replay_context(
         "plot_unit": plot_unit,
         "window_start_label": window_start_label,
         "window_range_label": window_range_label,
-        "start_picker": start_dt.strftime("%Y-%m-%dT%H:%M:%S"),
-        "stop_picker": stop_dt.strftime("%Y-%m-%dT%H:%M:%S"),
+        "resolved_start": start_dt.isoformat(),
+        "resolved_stop": stop_dt.isoformat(),
+        "start_picker": start_floor.strftime("%Y-%m-%dT%H:%M:%S"),
+        "stop_picker": stop_ceil.strftime("%Y-%m-%dT%H:%M:%S"),
         "plot_points": plot_points,
         "plot_excluded": plot_excluded,
         "plot_sample_count": len(plot_points),

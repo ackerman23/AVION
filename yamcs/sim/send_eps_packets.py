@@ -17,7 +17,7 @@ import argparse
 import socket
 import struct
 import time
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Iterable
 
@@ -80,6 +80,9 @@ def _iter_birds_frames(
     last_row: int,
 ) -> Iterable[tuple[str, float, float, float, float, float, float]]:
     import openpyxl
+
+    if not workbook_path.is_file():
+        raise FileNotFoundError(f"workbook not found: {workbook_path}")
 
     wb = openpyxl.load_workbook(workbook_path, read_only=True, data_only=True)
     try:
@@ -165,7 +168,7 @@ def main() -> int:
     finally:
         sock.close()
 
-    stop_utc = datetime.now(timezone.utc)
+    stop_utc = datetime.now(timezone.utc) + timedelta(seconds=1)
     print()
     print(f"Sent {len(frames)} packets to {args.host}:{args.port} (mode={args.mode})")
     print(f"Window UTC: --start {start_utc.isoformat()} --stop {stop_utc.isoformat()}")

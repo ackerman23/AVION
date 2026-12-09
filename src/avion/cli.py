@@ -1,5 +1,6 @@
 """AVION read-only replay command-line interface."""
 
+import os
 import sys
 from typing import List, Optional
 import argparse
@@ -88,7 +89,7 @@ def _yamcs_parser() -> argparse.ArgumentParser:
         prog="avion replay-yamcs",
         description="Read a bounded interval from a Yamcs Parameter Archive (read-only).",
     )
-    parser.add_argument("--host", default="localhost:8090")
+    parser.add_argument("--host", default=os.getenv("AVION_YAMCS_HOST", "localhost:8090"))
     parser.add_argument("--instance", required=True)
     parser.add_argument("--parameter", action="append", required=True)
     parser.add_argument("--start", required=True, type=_parse_iso_datetime,

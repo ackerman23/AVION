@@ -83,14 +83,19 @@ def _load_birds_frames(limit: int = 100) -> list[tuple[str, float, float, float,
     finally:
         wb.close()
 
+    if not rows:
+        raise ValueError("workbook sheet is empty")
     headers = list(rows[0])
     col = {name: idx for idx, name in enumerate(headers)}
     required = ("Vbat (V)", "Ibatt(mA)", "Tbatt (\u2103)", "Tpy (\u00b0C)", "Vpy (mV)", "Ipy (mA)")
+    missing = [name for name in required if name not in col]
+    if missing:
+        raise ValueError(f"workbook sheet missing columns: {missing}")
     frames: list[tuple[str, float, float, float, float, float, float]] = []
     for row_num, row in enumerate(rows[1 : 1 + limit], start=2):
-        vals = [row[col[name]] for name in required]
-        if any(v is None for v in vals):
+        if any(col[name] >= len(row) or row[col[name]] is None for name in required):
             continue
+        vals = [row[col[name]] for name in required]
         frames.append(
             (
                 f"UGUISU row-{row_num}",
@@ -111,7 +116,7 @@ class UdpTestHarness:
     """Thread-safe Start/Stop UDP packet feeder for local Yamcs demos."""
 
     def __init__(self) -> None:
-        self._lock = threading.Lock()
+        self._lock = threading.RLock()
         self._stop_event = threading.Event()
         self._thread: Optional[threading.Thread] = None
         self._mode = "golden"
@@ -125,7 +130,12 @@ class UdpTestHarness:
 
     def _target(self) -> tuple[str, int]:
         host = os.getenv("AVION_YAMCS_TM_HOST", "localhost").strip() or "localhost"
-        port = int(os.getenv("AVION_YAMCS_TM_PORT", "10015"))
+        try:
+            port = int(os.getenv("AVION_YAMCS_TM_PORT", "10015"))
+        except ValueError:
+            port = 10015
+        if not (1 <= port <= 65535):
+            port = 10015
         return host, port
 
     def status(self) -> dict[str, Any]:
@@ -181,17 +191,20 @@ class UdpTestHarness:
     def stop(self) -> dict[str, Any]:
         if not harness_enabled():
             raise PermissionError("UDP test harness is disabled (set AVION_ENABLE_TEST_HARNESS=true)")
-        self._stop_event.set()
-        thread = self._thread
+        with self._lock:
+            self._stop_event.set()
+            thread = self._thread
         if thread is not None and thread.is_alive():
             thread.join(timeout=2.0)
         with self._lock:
-            stopped_dt = datetime.now(timezone.utc) + timedelta(seconds=1)
-            if self._last_packet_at:
-                last_dt = datetime.fromisoformat(self._last_packet_at) + timedelta(seconds=1)
-                if last_dt > stopped_dt:
-                    stopped_dt = last_dt
-            self._stopped_at = stopped_dt.isoformat()
+            self._thread = None
+            if self._started_at is not None:
+                stopped_dt = datetime.now(timezone.utc) + timedelta(seconds=1)
+                if self._last_packet_at:
+                    last_dt = datetime.fromisoformat(self._last_packet_at) + timedelta(seconds=1)
+                    if last_dt > stopped_dt:
+                        stopped_dt = last_dt
+                self._stopped_at = stopped_dt.isoformat()
         return self.status()
 
     def _run_loop(

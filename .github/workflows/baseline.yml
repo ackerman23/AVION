@@ -12,6 +12,6 @@ jobs:
       - uses: astral-sh/setup-uv@v7
         with:
           python-version: "3.12"
-      - run: uv sync --extra dev
+      - run: uv sync --extra dev --extra yamcs
       - run: uv run pytest -q
       - run: uv run python scripts/check_baseline.py

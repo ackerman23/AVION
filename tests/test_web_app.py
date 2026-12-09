@@ -378,3 +378,43 @@ def test_runs_page_renders_yamcs_svg_plot_via_archive_preset(
     assert "data-yamcs-point-detail" in response.text
     assert "4.41 V" in response.text
     assert "1 plotted sample exceeded XTCE alarm limits." in response.text
+
+
+def test_yamcs_harness_double_start_does_not_deadlock(monkeypatch) -> None:
+    monkeypatch.setenv("AVION_ENABLE_TEST_HARNESS", "true")
+    monkeypatch.setenv("AVION_YAMCS_TM_HOST", "127.0.0.1")
+    monkeypatch.setenv("AVION_YAMCS_TM_PORT", "19999")
+
+    first = client.post("/api/yamcs/harness/start", json={"mode": "golden", "interval": 0.2})
+    second = client.post("/api/yamcs/harness/start", json={"mode": "golden", "interval": 0.2})
+    assert first.status_code == 200
+    assert second.status_code == 200
+    assert second.json()["running"] is True
+
+    stopped = client.post("/api/yamcs/harness/stop")
+    assert stopped.status_code == 200
+    assert stopped.json()["running"] is False
+
+
+def test_single_sample_yamcs_plot_and_subsecond_picker_rounding(
+    tmp_path, monkeypatch
+) -> None:
+    from avion.web.services import yamcs as yamcs_service
+    from yamcs_fixtures import FixtureClient, load_fixture, parameter_value
+
+    fixture = load_fixture()
+    single = [parameter_value(fixture["cases"][0]["yamcs"])]
+    fake_client = FixtureClient("localhost:8090", values=single, units=fixture["units"])
+
+    ctx = yamcs_service.yamcs_replay_context(
+        plot_parameter="/AVION/EPS/BatteryVoltage",
+        parameters=["/AVION/EPS/BatteryVoltage"],
+        start="2025-01-02T12:00:00Z",
+        stop="2025-01-02T12:00:00.400Z",
+        client_factory=lambda _host: fake_client,
+    )
+
+    assert ctx["plot_sample_count"] == 1
+    assert len(set(ctx["plot_x_ticks"])) == 5
+    assert ctx["start_picker"] == "2025-01-02T12:00:00"
+    assert ctx["stop_picker"] == "2025-01-02T12:00:01"

@@ -21,6 +21,8 @@ def test_core_does_not_import_subsystem_plugins() -> None:
     forbidden = (
         "avion.plugins.eps",
         "avion.plugins.thermal",
+        "avion.plugins.yamcs",
+        "yamcs",
         "BIRDS",
     )
     for path in core_files:

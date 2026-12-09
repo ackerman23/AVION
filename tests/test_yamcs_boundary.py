@@ -15,6 +15,8 @@ from yamcs_fixtures import ALLOWED_CLIENT_METHODS, FixtureClient, fixture_values
 
 ROOT = Path(__file__).resolve().parents[1]
 YAMCS_PLUGIN_DIR = ROOT / "src" / "avion" / "plugins" / "yamcs"
+YAMCS_WEB_SERVICE = ROOT / "src" / "avion" / "web" / "services" / "yamcs.py"
+CLI_FILE = ROOT / "src" / "avion" / "cli.py"
 CORE_DIR = ROOT / "src" / "avion" / "core"
 
 FORBIDDEN_CALLS = frozenset(
@@ -51,7 +53,7 @@ def _iter_python_files(directory: Path) -> list[Path]:
 
 
 def test_yamcs_plugin_has_no_write_or_command_calls() -> None:
-    files = _iter_python_files(YAMCS_PLUGIN_DIR)
+    files = [*_iter_python_files(YAMCS_PLUGIN_DIR), YAMCS_WEB_SERVICE, CLI_FILE]
     assert files
 
     for path in files:

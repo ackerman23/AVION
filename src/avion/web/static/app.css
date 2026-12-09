@@ -1179,6 +1179,13 @@ button:focus-visible {
   fill: #b85c2b;
 }
 
+.point-ring {
+  fill: none;
+  stroke: #b85c2b;
+  stroke-width: 1.4;
+  pointer-events: none;
+}
+
 .yamcs-point:focus .point-mark,
 .yamcs-point.is-selected .point-mark {
   r: 4.5;

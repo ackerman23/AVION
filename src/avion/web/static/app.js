@@ -82,11 +82,14 @@ document.querySelectorAll("[data-source-select]").forEach((select) => {
   const paramSelect = document.querySelector("[data-yamcs-param]");
   const windowSelect = document.querySelector("[data-yamcs-window]");
   const customDateFields = document.querySelectorAll("[data-custom-date]");
+  const exactDateInputs = document.querySelectorAll("[data-exact-date]");
   const paramHidden = document.querySelector("[data-harness-param-hidden]");
 
   function syncCustomDates() {
     if (!windowSelect || !replayForm) return;
-    const isCustom = windowSelect.value === "custom";
+    const mode = windowSelect.value;
+    const isCustom = mode === "custom";
+    const keepExact = mode === "saved" || mode === "last_session";
     replayForm.classList.toggle("has-custom-dates", isCustom);
     customDateFields.forEach((label) => {
       label.hidden = !isCustom;
@@ -95,6 +98,9 @@ document.querySelectorAll("[data-source-select]").forEach((select) => {
         input.disabled = !isCustom;
         input.required = isCustom;
       }
+    });
+    exactDateInputs.forEach((input) => {
+      input.disabled = !keepExact;
     });
   }
 
@@ -178,9 +184,12 @@ document.querySelectorAll("[data-source-select]").forEach((select) => {
         if (res.ok) {
           applyStatus(await res.json());
         } else {
+          const err = await res.json().catch(() => ({}));
+          if (lastEl) lastEl.textContent = `Error: ${err.detail || res.statusText}`;
           startBtn.disabled = false;
         }
-      } catch (_) {
+      } catch (err) {
+        if (lastEl) lastEl.textContent = `Error: ${err}`;
         startBtn.disabled = false;
       }
     });
@@ -193,6 +202,8 @@ document.querySelectorAll("[data-source-select]").forEach((select) => {
       try {
         const res = await fetch("/api/yamcs/harness/stop", { method: "POST" });
         if (!res.ok) {
+          const err = await res.json().catch(() => ({}));
+          if (lastEl) lastEl.textContent = `Error: ${err.detail || res.statusText}`;
           stopBtn.disabled = false;
           return;
         }
