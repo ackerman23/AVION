@@ -1,4 +1,4 @@
-.PHONY: install test run web docker-up docker-down yamcs-up yamcs-down baseline populate-birds replay-birds sources replay-yamcs
+.PHONY: install test run web docker-up docker-down yamcs-up yamcs-down yamcs-sim yamcs-sim-birds baseline populate-birds replay-birds sources replay-yamcs
 
 HOST ?= localhost:8090
 
@@ -25,6 +25,12 @@ yamcs-up:
 
 yamcs-down:
 	docker compose --profile yamcs down
+
+yamcs-sim:
+	uv run python yamcs/sim/send_eps_packets.py --mode golden
+
+yamcs-sim-birds:
+	uv run python yamcs/sim/send_eps_packets.py --mode birds --first-row 2 --last-row 21
 
 baseline:
 	uv run python scripts/check_baseline.py
