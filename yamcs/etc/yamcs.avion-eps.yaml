@@ -1,0 +1,35 @@
+# AVION read-only Yamcs test instance (telemetry + Parameter Archive only).
+# Telecommand links and command services are intentionally omitted.
+services:
+  - class: org.yamcs.archive.XtceTmRecorder
+  - class: org.yamcs.archive.ParameterRecorder
+  - class: org.yamcs.archive.IndexServer
+  - class: org.yamcs.ProcessorCreatorService
+    args:
+      name: realtime
+      type: realtime
+  - class: org.yamcs.parameterarchive.ParameterArchive
+    args:
+      realtimeFiller:
+        enabled: true
+      backFiller:
+        enabled: true
+
+dataLinks:
+  - name: tm_realtime
+    class: org.yamcs.tctm.UdpTmDataLink
+    stream: tm_realtime
+    port: 10015
+    packetPreprocessorClassName: org.yamcs.tctm.IssPacketPreprocessor
+
+mdb:
+  - type: xtce
+    spec: /opt/yamcs/mdb/avion-eps.xml
+
+streamConfig:
+  tm:
+    - name: tm_realtime
+      processor: realtime
+  param:
+    - pp_realtime
+    - sys_param

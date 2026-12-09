@@ -1,0 +1,119 @@
+{
+  "description": "Synthetic Yamcs Parameter Archive responses in Yamcs REST/protobuf JSON format (pvalue.ParameterValue). Parsed through the real yamcs-client ParameterValue class. Each case pairs Yamcs input with the exact AVION output expected.",
+  "yamcs_client_version": "2.2.0",
+  "instance": "avion-eps",
+  "mdb_revision": "fixture-xtce-1",
+  "units": {
+    "/AVION/EPS/BatteryVoltage": "V",
+    "/AVION/EPS/BatteryCurrent": "mA"
+  },
+  "cases": [
+    {
+      "id": "nominal",
+      "yamcs": {
+        "id": {"name": "/AVION/EPS/BatteryVoltage"},
+        "rawValue": {"type": "UINT32", "uint32Value": 4120},
+        "engValue": {"type": "DOUBLE", "doubleValue": 4.12},
+        "generationTime": "2025-01-02T12:00:00Z",
+        "acquisitionTime": "2025-01-02T12:00:01Z",
+        "acquisitionStatus": "ACQUIRED",
+        "monitoringResult": "IN_LIMITS"
+      },
+      "expected": [
+        {"parameter_id": "/AVION/EPS/BatteryVoltage.ENG", "value": 4.12, "unit": "V", "quality": "valid", "limit_violation": false, "raw_reference": "/AVION/EPS/BatteryVoltage.RAW"},
+        {"parameter_id": "/AVION/EPS/BatteryVoltage.RAW", "value": 4120, "unit": "raw", "quality": "valid", "limit_violation": false, "raw_reference": null}
+      ]
+    },
+    {
+      "id": "out-of-limits-high",
+      "yamcs": {
+        "id": {"name": "/AVION/EPS/BatteryVoltage"},
+        "rawValue": {"type": "UINT32", "uint32Value": 4410},
+        "engValue": {"type": "DOUBLE", "doubleValue": 4.41},
+        "generationTime": "2025-01-02T12:00:05Z",
+        "acquisitionStatus": "ACQUIRED",
+        "monitoringResult": "WARNING",
+        "rangeCondition": "HIGH"
+      },
+      "expected": [
+        {"parameter_id": "/AVION/EPS/BatteryVoltage.ENG", "value": 4.41, "unit": "V", "quality": "valid", "limit_violation": true, "raw_reference": "/AVION/EPS/BatteryVoltage.RAW"},
+        {"parameter_id": "/AVION/EPS/BatteryVoltage.RAW", "value": 4410, "unit": "raw", "quality": "valid", "limit_violation": true, "raw_reference": null}
+      ]
+    },
+    {
+      "id": "expired",
+      "yamcs": {
+        "id": {"name": "/AVION/EPS/BatteryVoltage"},
+        "rawValue": {"type": "UINT32", "uint32Value": 4100},
+        "engValue": {"type": "DOUBLE", "doubleValue": 4.1},
+        "generationTime": "2025-01-02T12:00:10Z",
+        "acquisitionStatus": "EXPIRED"
+      },
+      "expected": [
+        {"parameter_id": "/AVION/EPS/BatteryVoltage.ENG", "value": 4.1, "unit": "V", "quality": "stale", "limit_violation": false, "raw_reference": "/AVION/EPS/BatteryVoltage.RAW"},
+        {"parameter_id": "/AVION/EPS/BatteryVoltage.RAW", "value": 4100, "unit": "raw", "quality": "stale", "limit_violation": false, "raw_reference": null}
+      ]
+    },
+    {
+      "id": "invalid",
+      "yamcs": {
+        "id": {"name": "/AVION/EPS/BatteryVoltage"},
+        "rawValue": {"type": "UINT32", "uint32Value": 65535},
+        "generationTime": "2025-01-02T12:00:15Z",
+        "acquisitionStatus": "INVALID"
+      },
+      "expected": [
+        {"parameter_id": "/AVION/EPS/BatteryVoltage.RAW", "value": 65535, "unit": "raw", "quality": "invalid", "limit_violation": false, "raw_reference": null}
+      ]
+    },
+    {
+      "id": "not-received",
+      "yamcs": {
+        "id": {"name": "/AVION/EPS/BatteryVoltage"},
+        "generationTime": "2025-01-02T12:00:20Z",
+        "acquisitionStatus": "NOT_RECEIVED"
+      },
+      "expected": [
+        {"parameter_id": "/AVION/EPS/BatteryVoltage.ENG", "value": "", "unit": "V", "quality": "missing", "limit_violation": false, "raw_reference": null}
+      ]
+    },
+    {
+      "id": "status-absent",
+      "yamcs": {
+        "id": {"name": "/AVION/EPS/BatteryCurrent"},
+        "engValue": {"type": "SINT32", "sint32Value": -120},
+        "generationTime": "2025-01-02T12:00:00Z"
+      },
+      "expected": [
+        {"parameter_id": "/AVION/EPS/BatteryCurrent.ENG", "value": -120, "unit": "mA", "quality": "unknown", "limit_violation": false, "raw_reference": null}
+      ]
+    },
+    {
+      "id": "binary-raw",
+      "yamcs": {
+        "id": {"name": "/AVION/EPS/BatteryCurrent"},
+        "rawValue": {"type": "BINARY", "binaryValue": "AQI="},
+        "engValue": {"type": "SINT32", "sint32Value": 258},
+        "generationTime": "2025-01-02T12:00:05Z",
+        "acquisitionStatus": "ACQUIRED",
+        "monitoringResult": "DISABLED"
+      },
+      "expected": [
+        {"parameter_id": "/AVION/EPS/BatteryCurrent.ENG", "value": 258, "unit": "mA", "quality": "valid", "limit_violation": false, "raw_reference": "/AVION/EPS/BatteryCurrent.RAW"},
+        {"parameter_id": "/AVION/EPS/BatteryCurrent.RAW", "value": "0102", "unit": "raw", "quality": "valid", "limit_violation": false, "raw_reference": null}
+      ]
+    },
+    {
+      "id": "aggregate-unsupported",
+      "yamcs": {
+        "id": {"name": "/AVION/EPS/BatteryCurrent"},
+        "engValue": {"type": "AGGREGATE", "aggregateValue": {"name": ["a"], "value": [{"type": "SINT32", "sint32Value": 1}]}},
+        "generationTime": "2025-01-02T12:00:10Z",
+        "acquisitionStatus": "ACQUIRED"
+      },
+      "expected": [
+        {"parameter_id": "/AVION/EPS/BatteryCurrent.ENG", "value": "", "unit": "mA", "quality": "invalid", "limit_violation": false, "raw_reference": null}
+      ]
+    }
+  ]
+}

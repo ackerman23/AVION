@@ -1,0 +1,134 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- AVION-owned EPS Mission Database (XTCE 1.2) for Yamcs replay verification.
+     Channels mirror the BIRDS 1U CubeSat EPS workbook battery and +Y panel set.
+     Telemetry only: no MetaCommandSet is defined. -->
+<SpaceSystem name="AVION"
+             xmlns="http://www.omg.org/spec/XTCE/20180204"
+             xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+             xsi:schemaLocation="http://www.omg.org/spec/XTCE/20180204 https://www.omg.org/spec/XTCE/20180204/SpaceSystem.xsd">
+  <Header version="1.0" date="2026-12-09" classification="Internal project engineering" />
+  <SpaceSystem name="EPS">
+    <TelemetryMetaData>
+      <ParameterTypeSet>
+        <IntegerParameterType name="Uint16RawType" signed="false">
+          <IntegerDataEncoding sizeInBits="16" encoding="unsigned" byteOrder="mostSignificantByteFirst" />
+        </IntegerParameterType>
+
+        <FloatParameterType name="BatteryVoltageType" sizeInBits="64">
+          <UnitSet>
+            <Unit description="Volts">V</Unit>
+          </UnitSet>
+          <IntegerDataEncoding sizeInBits="16" encoding="unsigned" byteOrder="mostSignificantByteFirst">
+            <DefaultCalibrator>
+              <PolynomialCalibrator>
+                <Term coefficient="0.0" exponent="0" />
+                <Term coefficient="0.001" exponent="1" />
+              </PolynomialCalibrator>
+            </DefaultCalibrator>
+          </IntegerDataEncoding>
+          <DefaultAlarm>
+            <StaticAlarmRanges>
+              <WarningRange minInclusive="3.5" maxInclusive="4.25" />
+              <CriticalRange minInclusive="3.2" maxInclusive="4.35" />
+            </StaticAlarmRanges>
+          </DefaultAlarm>
+        </FloatParameterType>
+
+        <FloatParameterType name="BatteryCurrentType" sizeInBits="64">
+          <UnitSet>
+            <Unit description="Milliamperes">mA</Unit>
+          </UnitSet>
+          <IntegerDataEncoding sizeInBits="16" encoding="twosComplement" byteOrder="mostSignificantByteFirst">
+            <DefaultCalibrator>
+              <PolynomialCalibrator>
+                <Term coefficient="0.0" exponent="0" />
+                <Term coefficient="1.0" exponent="1" />
+              </PolynomialCalibrator>
+            </DefaultCalibrator>
+          </IntegerDataEncoding>
+          <DefaultAlarm>
+            <StaticAlarmRanges>
+              <WarningRange minInclusive="-1500.0" maxInclusive="1500.0" />
+            </StaticAlarmRanges>
+          </DefaultAlarm>
+        </FloatParameterType>
+
+        <FloatParameterType name="TemperatureDegCType" sizeInBits="64">
+          <UnitSet>
+            <Unit description="Degrees Celsius">degC</Unit>
+          </UnitSet>
+          <IntegerDataEncoding sizeInBits="16" encoding="twosComplement" byteOrder="mostSignificantByteFirst">
+            <DefaultCalibrator>
+              <PolynomialCalibrator>
+                <Term coefficient="0.0" exponent="0" />
+                <Term coefficient="0.01" exponent="1" />
+              </PolynomialCalibrator>
+            </DefaultCalibrator>
+          </IntegerDataEncoding>
+          <DefaultAlarm>
+            <StaticAlarmRanges>
+              <WarningRange minInclusive="-10.0" maxInclusive="50.0" />
+              <CriticalRange minInclusive="-20.0" maxInclusive="60.0" />
+            </StaticAlarmRanges>
+          </DefaultAlarm>
+        </FloatParameterType>
+
+        <FloatParameterType name="PanelVoltageMvType" sizeInBits="64">
+          <UnitSet>
+            <Unit description="Millivolts">mV</Unit>
+          </UnitSet>
+          <IntegerDataEncoding sizeInBits="16" encoding="unsigned" byteOrder="mostSignificantByteFirst">
+            <DefaultCalibrator>
+              <PolynomialCalibrator>
+                <Term coefficient="0.0" exponent="0" />
+                <Term coefficient="1.0" exponent="1" />
+              </PolynomialCalibrator>
+            </DefaultCalibrator>
+          </IntegerDataEncoding>
+        </FloatParameterType>
+
+        <FloatParameterType name="PanelCurrentMaType" sizeInBits="64">
+          <UnitSet>
+            <Unit description="Milliamperes">mA</Unit>
+          </UnitSet>
+          <IntegerDataEncoding sizeInBits="16" encoding="twosComplement" byteOrder="mostSignificantByteFirst">
+            <DefaultCalibrator>
+              <PolynomialCalibrator>
+                <Term coefficient="0.0" exponent="0" />
+                <Term coefficient="1.0" exponent="1" />
+              </PolynomialCalibrator>
+            </DefaultCalibrator>
+          </IntegerDataEncoding>
+        </FloatParameterType>
+      </ParameterTypeSet>
+
+      <ParameterSet>
+        <Parameter name="CCSDS_Version" parameterTypeRef="Uint16RawType" />
+        <Parameter name="CCSDS_Seq" parameterTypeRef="Uint16RawType" />
+        <Parameter name="CCSDS_Length" parameterTypeRef="Uint16RawType" />
+        <Parameter name="BatteryVoltage" parameterTypeRef="BatteryVoltageType" />
+        <Parameter name="BatteryCurrent" parameterTypeRef="BatteryCurrentType" />
+        <Parameter name="BatteryTemperature" parameterTypeRef="TemperatureDegCType" />
+        <Parameter name="PanelPyTemperature" parameterTypeRef="TemperatureDegCType" />
+        <Parameter name="PanelPyVoltage" parameterTypeRef="PanelVoltageMvType" />
+        <Parameter name="PanelPyCurrent" parameterTypeRef="PanelCurrentMaType" />
+      </ParameterSet>
+
+      <ContainerSet>
+        <SequenceContainer name="EpsHousekeepingPacket" shortDescription="CCSDS primary header + 6 EPS channels">
+          <EntryList>
+            <ParameterRefEntry parameterRef="CCSDS_Version" />
+            <ParameterRefEntry parameterRef="CCSDS_Seq" />
+            <ParameterRefEntry parameterRef="CCSDS_Length" />
+            <ParameterRefEntry parameterRef="BatteryVoltage" />
+            <ParameterRefEntry parameterRef="BatteryCurrent" />
+            <ParameterRefEntry parameterRef="BatteryTemperature" />
+            <ParameterRefEntry parameterRef="PanelPyTemperature" />
+            <ParameterRefEntry parameterRef="PanelPyVoltage" />
+            <ParameterRefEntry parameterRef="PanelPyCurrent" />
+          </EntryList>
+        </SequenceContainer>
+      </ContainerSet>
+    </TelemetryMetaData>
+  </SpaceSystem>
+</SpaceSystem>

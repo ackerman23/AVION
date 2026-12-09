@@ -4,7 +4,6 @@ import sys
 from typing import List, Optional
 import argparse
 from datetime import datetime
-from pathlib import Path
 
 
 def main(argv: Optional[List[str]] = None) -> int:
@@ -68,118 +67,123 @@ def _replay_birds(arguments: List[str]) -> int:
     return 0
 
 
+EXIT_OK = 0
+EXIT_NO_DATA = 1
+EXIT_USAGE = 2
+EXIT_SOURCE_UNAVAILABLE = 3
+
+
 def _parse_iso_datetime(value: str) -> datetime:
-    parsed = datetime.fromisoformat(value.replace("Z", "+00:00"))
+    try:
+        parsed = datetime.fromisoformat(value.replace("Z", "+00:00"))
+    except ValueError as error:
+        raise argparse.ArgumentTypeError(f"invalid ISO 8601 timestamp: {value}") from error
     if parsed.tzinfo is None:
         raise argparse.ArgumentTypeError("timestamp must include a UTC offset")
     return parsed
 
 
-def _replay_yamcs(arguments: List[str]) -> int:
-    try:
-        from yamcs.client import YamcsClient
-    except ImportError:
-        print(
-            "Yamcs support is not installed. Run: uv sync --extra yamcs",
-            file=sys.stderr,
-        )
-        return 2
-
-    from avion.plugins.yamcs import YamcsArchiveAdapter
-
-    parser = argparse.ArgumentParser(prog="avion replay-yamcs")
+def _yamcs_parser() -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(
+        prog="avion replay-yamcs",
+        description="Read a bounded interval from a Yamcs Parameter Archive (read-only).",
+    )
     parser.add_argument("--host", default="localhost:8090")
     parser.add_argument("--instance", required=True)
     parser.add_argument("--parameter", action="append", required=True)
-    parser.add_argument("--start", required=True, type=_parse_iso_datetime)
-    parser.add_argument("--stop", required=True, type=_parse_iso_datetime)
+    parser.add_argument("--start", required=True, type=_parse_iso_datetime,
+                        help="inclusive start, ISO 8601 with UTC offset")
+    parser.add_argument("--stop", required=True, type=_parse_iso_datetime,
+                        help="exclusive stop, ISO 8601 with UTC offset")
     parser.add_argument("--source", default="ParameterArchive")
-    parser.add_argument("--mdb-revision")
+    parser.add_argument("--mdb-revision",
+                        help="immutable identifier (e.g. git commit or SHA-256) of the XTCE MDB")
     parser.add_argument("--destination", default="data/runs")
-    options = parser.parse_args(arguments)
+    return parser
 
-    client = YamcsClient(options.host)
-    archive = client.get_archive(instance=options.instance)
-    adapter = YamcsArchiveAdapter(
-        archive,
-        host=options.host,
-        instance=options.instance,
-        parameters=options.parameter,
-        start=options.start,
-        stop=options.stop,
-        source=options.source,
-        mdb_revision=options.mdb_revision,
-    )
-    observations = adapter.read()
-    if not observations:
+
+def _resolve_units(client, instance: str, parameters: List[str]) -> dict:
+    """Read engineering units from the Yamcs MDB (read-only)."""
+
+    mdb = client.get_mdb(instance=instance)
+    units = {}
+    for name in parameters:
+        parameter = mdb.get_parameter(name)
+        if parameter.units:
+            units[name] = parameter.units[0]
+    return units
+
+
+def _replay_yamcs(arguments: List[str], client_factory=None) -> int:
+    options = _yamcs_parser().parse_args(arguments)
+    if options.stop <= options.start:
+        print("--stop must be after --start", file=sys.stderr)
+        return EXIT_USAGE
+
+    if client_factory is None:
+        try:
+            from yamcs.client import YamcsClient
+        except ImportError:
+            print(
+                "Yamcs support is not installed. Run: uv sync --extra yamcs",
+                file=sys.stderr,
+            )
+            return EXIT_USAGE
+        client_factory = YamcsClient
+
+    from avion.core.interval_replay import IntervalReplayRequest, replay_interval
+    from avion.plugins.yamcs import ADAPTER_VERSION, YamcsArchiveAdapter
+
+    try:
+        client = client_factory(options.host)
+        server_info = client.get_server_info()
+        units = _resolve_units(client, options.instance, options.parameter)
+        archive = client.get_archive(instance=options.instance)
+        adapter = YamcsArchiveAdapter(
+            archive,
+            instance=options.instance,
+            parameters=options.parameter,
+            start=options.start,
+            stop=options.stop,
+            source=options.source,
+            mdb_revision=options.mdb_revision,
+            parameter_units=units,
+        )
+        request = IntervalReplayRequest(
+            source_id=adapter.source_id,
+            parameters=adapter.parameters,
+            start=adapter.start,
+            stop=adapter.stop,
+            configuration_id=f"yamcs-{options.source}/1",
+            mapping_version=ADAPTER_VERSION,
+            source_revision=options.mdb_revision,
+            access={
+                "host": options.host,
+                "yamcs_version": getattr(server_info, "version", None),
+                "archive_source": options.source,
+            },
+        )
+        result = replay_interval(adapter, request, destination=options.destination)
+    except ValueError as error:
+        print(str(error), file=sys.stderr)
+        return EXIT_NO_DATA
+    except Exception as error:  # network, authentication, unknown parameter
         print(
-            "No parameter values found in the bounded interval.",
+            f"Yamcs request failed ({type(error).__name__}): {error}",
             file=sys.stderr,
         )
-        return 1
+        return EXIT_SOURCE_UNAVAILABLE
 
-    import hashlib
-    import json
-
-    payload_observations = []
-    for observation in observations:
-        event_time = observation.event_time
-        payload_observations.append(
-            {
-                "parameter_id": observation.parameter_id,
-                "value": observation.value,
-                "unit": observation.unit,
-                "event_time": event_time.absolute.isoformat(),
-                "quality": observation.quality.value,
-                "quality_reason": observation.quality_reason,
-                "source_id": observation.source_id,
-                "source_reference": {
-                    "file_name": observation.source_reference.file_name,
-                    "commit": observation.source_reference.commit,
-                },
-                "metadata": observation.metadata,
-                "raw_reference": observation.raw_reference,
-            }
+    if result.manifest["missing_provenance"]:
+        print(
+            "warning: manifest is missing provenance: "
+            + ", ".join(result.manifest["missing_provenance"])
+            + " (pass --mdb-revision)",
+            file=sys.stderr,
         )
-
-    payload = {
-        "schema_version": "avion-yamcs-replay/1",
-        "source": "yamcs",
-        "host": options.host,
-        "instance": options.instance,
-        "parameters": options.parameter,
-        "start": options.start.isoformat(),
-        "stop": options.stop.isoformat(),
-        "source_cache": options.source,
-        "mdb_revision": options.mdb_revision,
-        "observation_count": len(payload_observations),
-        "observations": payload_observations,
-    }
-    identity = hashlib.sha256(
-        json.dumps(
-            payload,
-            sort_keys=True,
-            separators=(",", ":"),
-            ensure_ascii=True,
-        ).encode("utf-8")
-    ).hexdigest()
-    run_id = f"replay-yamcs-{identity[:16]}"
-
-    destination = Path(options.destination)
-    destination.mkdir(parents=True, exist_ok=True)
-    run_dir = destination / run_id
-    run_dir.mkdir(parents=True, exist_ok=True)
-    manifest_path = run_dir / "manifest.json"
-    payload["run_id"] = run_id
-    payload["identity_sha256"] = identity
-    manifest_path.write_text(
-        json.dumps(payload, indent=2, sort_keys=True) + "\n",
-        encoding="utf-8",
-    )
-
-    print(run_id)
-    print(manifest_path)
-    return 0
+    print(result.run_id)
+    print(result.manifest_path)
+    return EXIT_OK
 
 
 if __name__ == "__main__":

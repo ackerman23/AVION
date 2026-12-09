@@ -1,4 +1,4 @@
-.PHONY: install test run web docker-up docker-down baseline populate-birds replay-birds sources replay-yamcs
+.PHONY: install test run web docker-up docker-down yamcs-up yamcs-down baseline populate-birds replay-birds sources replay-yamcs
 
 HOST ?= localhost:8090
 
@@ -19,6 +19,12 @@ docker-up:
 
 docker-down:
 	docker compose down
+
+yamcs-up:
+	docker compose --profile yamcs up --build
+
+yamcs-down:
+	docker compose --profile yamcs down
 
 baseline:
 	uv run python scripts/check_baseline.py
