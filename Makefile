@@ -1,7 +1,9 @@
-.PHONY: install test run web docker-up docker-down baseline populate-birds replay-birds
+.PHONY: install test run web docker-up docker-down baseline populate-birds replay-birds sources replay-yamcs
+
+HOST ?= localhost:8090
 
 install:
-	uv sync --extra dev
+	uv sync --extra dev --extra yamcs
 
 test:
 	uv run pytest
@@ -26,3 +28,9 @@ populate-birds:
 
 replay-birds:
 	uv run avion replay-birds data/raw/birds/67ad4435c5329abde65afc16e30d725cd5f2653c/UGUISU.xlsx --first-row 2 --last-row 101
+
+sources:
+	uv run avion sources
+
+replay-yamcs:
+	uv run avion replay-yamcs --instance $(INSTANCE) --host $(HOST) --parameter $(PARAMETER) --start $(START) --stop $(STOP)

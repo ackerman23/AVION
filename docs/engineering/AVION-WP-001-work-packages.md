@@ -22,6 +22,9 @@ exit check passes and the owner accepts it.
 | WP-1.4 | Evidence review UI | #12 | WP-0.3, WP-1.3 | Dataset, quality, replay and evidence pages use real data; no fault or health claims |
 | WP-X | Extension path | #13 | WP-1.1 | Documented and tested plugin path for a second subsystem (e.g. thermal) |
 | WP-1.5 | Operator validation | #17 | WP-1.4 | Real operator/engineer feedback records whether the evidence workflow is useful |
+| WP-2.1 | Yamcs read-only replay | #25 | WP-1.4 | Representative XTCE/Parameter Archive fixture replayed; no command route |
+| WP-2.2 | CSV portability | #26 | WP-2.1 | Mapping, units, time basis and row provenance demonstrated |
+| WP-2.3 | Second mission gate | #27 | #17, WP-2.1 | OPS-SAT or replacement source accepted/rejected with immutable assessment |
 
 ## 1.1 Current implementation status
 

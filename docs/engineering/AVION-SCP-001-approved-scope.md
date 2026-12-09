@@ -26,6 +26,15 @@ plugin; they shall not become assumptions in the common core.
 - Future thermal, ADCS, propulsion, payload, and multi-spacecraft adapters that reuse
   the common core.
 
+## 2.1 Evidence-replay delivery gate
+
+The next implementation gate is one BIRDS/EPS replay and one Yamcs archive replay,
+followed by structured review with 2-3 operators or mission engineers.
+
+P2/P3 source and analysis work shall not begin in place of the operator stop/go gate.
+Detection, diagnosis, health and prognostic capabilities remain excluded until the
+project has approved data, independent validation and a demonstrated operator need.
+
 ## 3. Explicit exclusions
 
 - Spacecraft command generation or uplink.

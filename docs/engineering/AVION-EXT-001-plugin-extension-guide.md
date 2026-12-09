@@ -100,5 +100,9 @@ fall back to a different implementation.
 ## 7. Current boundary examples
 
 - EPS: imports BIRDS EPS XLSX data and maps battery/panel channels.
+- Yamcs: reads parameter values from a Yamcs Parameter Archive for a bounded
+  absolute-time interval. Engineering and raw values become separate canonical
+  observations with source provenance. Yamcs command, link and uplink APIs are
+  out of scope and are not imported or exposed.
 - Thermal: not implemented. It can consume temperature observations later.
 - Core: generic replay, evidence and registry behavior only.
