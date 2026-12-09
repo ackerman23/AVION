@@ -350,7 +350,7 @@ h2 {
   background: var(--surface-muted);
 }
 
-.boundary-panel > p:not(.section-label) {
+.boundary-panel>p:not(.section-label) {
   min-height: 42px;
   margin: 18px 0 14px;
   color: var(--muted);
@@ -400,7 +400,7 @@ h2 {
   padding: 18px 20px 6px 0;
 }
 
-.workflow-list li + li {
+.workflow-list li+li {
   padding-left: 20px;
   border-left: 1px solid var(--line);
 }
@@ -594,7 +594,7 @@ h2 {
   padding: 14px 12px 10px 0;
 }
 
-.replay-summary dl div + div {
+.replay-summary dl div+div {
   border-left: 1px solid var(--line);
   padding-left: 12px;
 }
@@ -682,7 +682,7 @@ h2 {
   padding: 8px 10px;
 }
 
-.plot-summary div + div {
+.plot-summary div+div {
   border-left: 1px solid var(--line);
 }
 
@@ -915,7 +915,7 @@ button:focus-visible {
     padding: 16px 0;
   }
 
-  .workflow-list li + li {
+  .workflow-list li+li {
     padding-left: 0;
     border-left: 0;
     border-top: 1px solid var(--line);
@@ -968,7 +968,7 @@ button:focus-visible {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
-  .replay-summary dl div + div {
+  .replay-summary dl div+div {
     border-left: 0;
     border-top: 1px solid var(--line);
     padding-left: 0;
@@ -996,35 +996,6 @@ button:focus-visible {
 
 .evidence-more .evidence-list {
   margin-top: 6px;
-}
-
-.source-bar {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  margin: 0 0 14px;
-}
-
-.source-bar label {
-  color: var(--muted);
-  font-size: 11px;
-  font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
-}
-
-.source-bar select {
-  min-height: 36px;
-  min-width: 280px;
-  border: 1px solid var(--line-strong);
-  border-radius: 4px;
-  background: #fff;
-  padding: 0 10px;
-  color: var(--ink);
-  font: inherit;
-  font-size: 13px;
-  font-weight: 600;
-  cursor: pointer;
 }
 
 .yamcs-panel {
@@ -1151,17 +1122,13 @@ button:focus-visible {
   overflow-wrap: anywhere;
 }
 
-.yamcs-preset-form {
-  grid-template-columns: minmax(0, 240px) minmax(0, 250px) auto;
-  justify-content: start;
+.yamcs-replay-grid {
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1.45fr) minmax(0, 1.45fr) minmax(0, 110px) auto;
 }
 
-.yamcs-preset-form.has-custom-dates {
-  grid-template-columns: minmax(0, 200px) minmax(0, 210px) minmax(0, 200px) minmax(0, 200px) auto;
-}
-
-.custom-date-field[hidden] {
-  display: none !important;
+.yamcs-replay-grid .mono-input {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 11.5px;
 }
 
 .yamcs-trace-line {
@@ -1246,8 +1213,8 @@ button:focus-visible {
 }
 
 @media (max-width: 980px) {
-  .yamcs-preset-form,
-  .yamcs-preset-form.has-custom-dates,
+
+  .yamcs-replay-grid,
   .harness-controls-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
@@ -1256,24 +1223,15 @@ button:focus-visible {
     grid-template-columns: 1fr;
   }
 
-  .harness-summary div + div {
+  .harness-summary div+div {
     border-left: 0;
     border-top: 1px solid var(--line);
   }
 }
 
 @media (max-width: 520px) {
-  .source-bar {
-    flex-direction: column;
-    align-items: stretch;
-  }
 
-  .source-bar select {
-    min-width: 0;
-  }
-
-  .yamcs-preset-form,
-  .yamcs-preset-form.has-custom-dates,
+  .yamcs-replay-grid,
   .harness-controls-grid {
     grid-template-columns: 1fr;
   }

@@ -49,9 +49,18 @@
     <h2 id="boundary-title">Ground analysis only</h2>
     <p>Read-only telemetry in. Evidence-backed advisory output out.</p>
     <dl class="boundary-list">
-      <div><dt>Commanding</dt><dd>Disabled</dd></div>
-      <div><dt>Operator authority</dt><dd>Required</dd></div>
-      <div><dt>Mission data</dt><dd>Not loaded</dd></div>
+      <div>
+        <dt>Commanding</dt>
+        <dd>Disabled</dd>
+      </div>
+      <div>
+        <dt>Operator authority</dt>
+        <dd>Required</dd>
+      </div>
+      <div>
+        <dt>Mission data</dt>
+        <dd>Not loaded</dd>
+      </div>
     </dl>
   </aside>
 </section>
@@ -66,15 +75,21 @@
   <ol class="workflow-list">
     <li>
       <span class="workflow-index">01</span>
-      <div><strong>Select a dataset</strong><p>Record source, license, units, time basis, and known limitations.</p></div>
+      <div><strong>Select a dataset</strong>
+        <p>Record source, license, units, time basis, and known limitations.</p>
+      </div>
     </li>
     <li>
       <span class="workflow-index">02</span>
-      <div><strong>Validate telemetry</strong><p>Make missing, stale, invalid, misaligned, or unsupported data visible.</p></div>
+      <div><strong>Validate telemetry</strong>
+        <p>Make missing, stale, invalid, misaligned, or unsupported data visible.</p>
+      </div>
     </li>
     <li>
       <span class="workflow-index">03</span>
-      <div><strong>Preserve evidence</strong><p>Bind every result to immutable source and configuration identifiers.</p></div>
+      <div><strong>Preserve evidence</strong>
+        <p>Bind every result to immutable source and configuration identifiers.</p>
+      </div>
     </li>
   </ol>
 </section>
@@ -129,20 +144,23 @@
   </div>
   {% endif %}
 </section>
+
 {% elif active_source == "yamcs" %}
-<section class="panel evidence-panel" aria-labelledby="yamcs-dataset-title">
+<section class="panel evidence-panel yamcs-panel" aria-labelledby="yamcs-dataset-title">
   <div class="section-heading">
     <div>
       <p class="section-label">Mission archive source (read-only)</p>
       <h2 id="yamcs-dataset-title">Yamcs Parameter Archive</h2>
     </div>
-    <span class="section-meta">{{ "Connected · " ~ yamcs_info.version if yamcs_info.available else "Unavailable" }}</span>
+    <span class="section-meta">{{ "Connected · " ~ yamcs_info.version if yamcs_info.available else "Unavailable"
+      }}</span>
   </div>
   {% if yamcs_info.available %}
   <dl class="dataset-list">
     <div>
       <dt>Instance</dt>
-      <dd><strong>{{ yamcs_info.instance }}</strong> <span>{{ yamcs_info.host }} · read-only ParameterArchive · no command route</span></dd>
+      <dd><strong>{{ yamcs_info.instance }}</strong> <span>{{ yamcs_info.host }} · read-only ParameterArchive · no
+          command route</span></dd>
     </div>
   </dl>
   {% if yamcs_info.parameters %}
@@ -156,7 +174,8 @@
   {% else %}
   <div class="empty-inline">
     <h3>Yamcs server not reachable</h3>
-    <p>Start the optional Yamcs service with <code>make yamcs-up</code> (target: <code>{{ yamcs_info.host }}</code>).</p>
+    <p>Start the optional Yamcs service with <code>make yamcs-up</code> (target: <code>{{ yamcs_info.host }}</code>).
+    </p>
   </div>
   {% endif %}
 </section>
@@ -185,7 +204,8 @@
       Satellite
       <select name="satellite">
         {% for validated in validated_satellites %}
-        <option value="{{ validated }}"{% if satellite == validated %} selected{% endif %}>{{ validated }} · validated</option>
+        <option value="{{ validated }}" {% if satellite==validated %} selected{% endif %}>{{ validated }} · validated
+        </option>
         {% endfor %}
       </select>
     </label>
@@ -193,7 +213,7 @@
       Sheet
       <select name="sheet" required>
         {% for sheet_name in available_sheets %}
-        <option value="{{ sheet_name }}"{% if sheet == sheet_name %} selected{% endif %}>{{ sheet_name }}</option>
+        <option value="{{ sheet_name }}" {% if sheet==sheet_name %} selected{% endif %}>{{ sheet_name }}</option>
         {% endfor %}
       </select>
     </label>
@@ -216,11 +236,26 @@
   {% elif replay %}
   <div class="replay-summary">
     <dl>
-      <div><dt>Run ID</dt><dd>{{ replay.manifest.run_id }}</dd></div>
-      <div><dt>Source rows</dt><dd>{{ replay.manifest.source_row_count }}</dd></div>
-      <div><dt>Observations</dt><dd>{{ replay.manifest.observation_count }}</dd></div>
-      <div><dt>Source SHA-256</dt><dd class="hash-value">{{ replay.manifest.source_sha256 }}</dd></div>
-      <div><dt>Mapping version</dt><dd>{{ replay.manifest.mapping_version }}</dd></div>
+      <div>
+        <dt>Run ID</dt>
+        <dd>{{ replay.manifest.run_id }}</dd>
+      </div>
+      <div>
+        <dt>Source rows</dt>
+        <dd>{{ replay.manifest.source_row_count }}</dd>
+      </div>
+      <div>
+        <dt>Observations</dt>
+        <dd>{{ replay.manifest.observation_count }}</dd>
+      </div>
+      <div>
+        <dt>Source SHA-256</dt>
+        <dd class="hash-value">{{ replay.manifest.source_sha256 }}</dd>
+      </div>
+      <div>
+        <dt>Mapping version</dt>
+        <dd>{{ replay.manifest.mapping_version }}</dd>
+      </div>
     </dl>
   </div>
 
@@ -230,15 +265,29 @@
       <h3 id="plot-title">EPS battery voltage</h3>
       <span>Unit: V · X-axis: relative seconds · source: UGUISU XLSX</span>
       <dl class="plot-summary">
-        <div><dt>Samples</dt><dd>{{ replay.plot_sample_count }}</dd></div>
-        <div><dt>Minimum</dt><dd>{{ replay.plot_minimum|round(3) }} V</dd></div>
-        <div><dt>Maximum</dt><dd>{{ replay.plot_maximum|round(3) }} V</dd></div>
-        <div><dt>Latest</dt><dd>{{ replay.plot_latest|round(3) if replay.plot_latest is not none else "Not available" }}{% if replay.plot_latest is not none %} V{% endif %}</dd></div>
+        <div>
+          <dt>Samples</dt>
+          <dd>{{ replay.plot_sample_count }}</dd>
+        </div>
+        <div>
+          <dt>Minimum</dt>
+          <dd>{{ replay.plot_minimum|round(3) }} V</dd>
+        </div>
+        <div>
+          <dt>Maximum</dt>
+          <dd>{{ replay.plot_maximum|round(3) }} V</dd>
+        </div>
+        <div>
+          <dt>Latest</dt>
+          <dd>{{ replay.plot_latest|round(3) if replay.plot_latest is not none else "Not available" }}{% if
+            replay.plot_latest is not none %} V{% endif %}</dd>
+        </div>
       </dl>
       {% if replay.plot_excluded %}
       <p class="plot-notice" role="note">
         <strong>{{ replay.plot_excluded|length }} of {{ replay.plot_excluded|length + replay.plot_sample_count }} source rows not plotted.</strong>
-        Source rows {{ replay.plot_excluded_rows }} have no usable timestamp or value. They are left out of the plot, not estimated.
+        Source rows {{ replay.plot_excluded_rows }} have no usable timestamp or value. They are left out of the plot,
+        not estimated.
       </p>
       {% endif %}
     </figcaption>
@@ -246,39 +295,50 @@
       <line x1="48" y1="190" x2="690" y2="190" class="axis-line"></line>
       <line x1="48" y1="20" x2="48" y2="190" class="axis-line"></line>
       {% for tick in replay.plot_y_ticks %}
-        {% set tick_index = loop.index0 %}
-        {% set tick_y = 190 - tick_index * 42.5 %}
-        <line x1="48" y1="{{ tick_y|round(2) }}" x2="690" y2="{{ tick_y|round(2) }}" class="grid-line"></line>
-        <text x="42" y="{{ (tick_y + 4)|round(2) }}" text-anchor="end" class="axis-label">{{ tick|round(2) }}</text>
+      {% set tick_index = loop.index0 %}
+      {% set tick_y = 190 - tick_index * 42.5 %}
+      <line x1="48" y1="{{ tick_y|round(2) }}" x2="690" y2="{{ tick_y|round(2) }}" class="grid-line"></line>
+      <text x="42" y="{{ (tick_y + 4)|round(2) }}" text-anchor="end" class="axis-label">{{ tick|round(2) }}</text>
       {% endfor %}
       {% for tick in replay.plot_x_ticks %}
-        {% set tick_index = loop.index0 %}
-        {% set tick_x = 48 + tick_index * 160.5 %}
-        <line x1="{{ tick_x|round(2) }}" y1="190" x2="{{ tick_x|round(2) }}" y2="194" class="axis-line"></line>
-        <text x="{{ tick_x|round(2) }}" y="210" text-anchor="middle" class="axis-label">{{ tick|round(1) }}</text>
+      {% set tick_index = loop.index0 %}
+      {% set tick_x = 48 + tick_index * 160.5 %}
+      <line x1="{{ tick_x|round(2) }}" y1="190" x2="{{ tick_x|round(2) }}" y2="194" class="axis-line"></line>
+      <text x="{{ tick_x|round(2) }}" y="210" text-anchor="middle" class="axis-label">{{ tick|round(1) }}</text>
       {% endfor %}
       {% for point in replay.plot_points %}
-        {% set x = 48 + ((point.time - replay.plot_points[0].time) / ((replay.plot_points[-1].time - replay.plot_points[0].time) if replay.plot_points[-1].time != replay.plot_points[0].time else 1)) * 642 %}
-        {% set y = 190 - ((point.value - replay.plot_min) / ((replay.plot_max - replay.plot_min) if replay.plot_max != replay.plot_min else 1)) * 150 %}
-        <g class="plot-point" tabindex="0" role="button"
-          data-row="{{ point.row }}"
-          data-value="{{ point.value|round(6) }}"
-          data-time="{{ point.time|round(6) }}"
-          data-sheet="{{ replay.sheet }}"
-          aria-label="Source row {{ point.row }}, {{ point.value }} volts at {{ point.time }} relative seconds">
-          <circle class="point-hit" cx="{{ x|round(2) }}" cy="{{ y|round(2) }}" r="4"></circle>
-          <circle class="point-mark" cx="{{ x|round(2) }}" cy="{{ y|round(2) }}" r="2.2"></circle>
-        </g>
+      {% set x = 48 + ((point.time - replay.plot_points[0].time) / ((replay.plot_points[-1].time -
+      replay.plot_points[0].time) if replay.plot_points[-1].time != replay.plot_points[0].time else 1)) * 642 %}
+      {% set y = 190 - ((point.value - replay.plot_min) / ((replay.plot_max - replay.plot_min) if replay.plot_max !=
+      replay.plot_min else 1)) * 150 %}
+      <g class="plot-point" tabindex="0" role="button" data-row="{{ point.row }}"
+        data-value="{{ point.value|round(6) }}" data-time="{{ point.time|round(6) }}" data-sheet="{{ replay.sheet }}"
+        aria-label="Source row {{ point.row }}, {{ point.value }} volts at {{ point.time }} relative seconds">
+        <circle class="point-hit" cx="{{ x|round(2) }}" cy="{{ y|round(2) }}" r="4"></circle>
+        <circle class="point-mark" cx="{{ x|round(2) }}" cy="{{ y|round(2) }}" r="2.2"></circle>
+      </g>
       {% endfor %}
     </svg>
     <aside class="point-detail" data-point-detail aria-live="polite">
       <p class="section-label">Selected measurement</p>
       <p class="point-detail-empty">Select a point to inspect its source evidence.</p>
       <dl hidden>
-        <div><dt>Voltage</dt><dd data-detail-value>—</dd></div>
-        <div><dt>Relative time</dt><dd data-detail-time>—</dd></div>
-        <div><dt>Source row</dt><dd data-detail-row>—</dd></div>
-        <div><dt>Sheet</dt><dd>{{ replay.sheet }}</dd></div>
+        <div>
+          <dt>Voltage</dt>
+          <dd data-detail-value>—</dd>
+        </div>
+        <div>
+          <dt>Relative time</dt>
+          <dd data-detail-time>—</dd>
+        </div>
+        <div>
+          <dt>Source row</dt>
+          <dd data-detail-row>—</dd>
+        </div>
+        <div>
+          <dt>Sheet</dt>
+          <dd>{{ replay.sheet }}</dd>
+        </div>
       </dl>
     </aside>
   </figure>
@@ -288,7 +348,10 @@
       <p class="section-label">Quality counts</p>
       <dl class="quality-list">
         {% for quality, count in replay.manifest.quality_counts.items() %}
-        <div><dt>{{ quality }}</dt><dd>{{ count }}</dd></div>
+        <div>
+          <dt>{{ quality }}</dt>
+          <dd>{{ count }}</dd>
+        </div>
         {% endfor %}
       </dl>
     </section>
@@ -301,7 +364,8 @@
       </ul>
       {% if replay.evidence_refs|length > 12 %}
       <details class="evidence-more">
-        <summary>Show remaining {{ replay.evidence_refs|length - 12 }} of {{ replay.evidence_refs|length }} references</summary>
+        <summary>Show remaining {{ replay.evidence_refs|length - 12 }} of {{ replay.evidence_refs|length }} references
+        </summary>
         <ul class="evidence-list">
           {% for ref in replay.evidence_refs[12:] %}
           <li><code>{{ ref }}</code></li>
@@ -313,14 +377,16 @@
   </div>
   {% endif %}
 </section>
+
 {% elif active_source == "yamcs" %}
-<section class="panel replay-panel" aria-labelledby="yamcs-replay-title">
+<section class="panel replay-panel yamcs-panel" aria-labelledby="yamcs-replay-title">
   <div class="section-heading">
     <div>
       <p class="section-label">Yamcs Parameter Archive (read-only)</p>
       <h2 id="yamcs-replay-title">Bounded Yamcs archive replay</h2>
     </div>
-    <span class="section-meta">{{ ("Connected · Yamcs " ~ yamcs_info.version) if yamcs_info.available else "Unavailable" }}</span>
+    <span class="section-meta">{{ ("Connected · Yamcs " ~ yamcs_info.version) if yamcs_info.available else "Unavailable"
+      }}</span>
   </div>
 
   {% if yamcs_harness.enabled %}
@@ -336,21 +402,29 @@
         <span data-harness-state-label>{{ "Sending" if yamcs_harness.running else "Idle" }}</span>
       </span>
     </div>
-    <p class="harness-note">Streams test CCSDS packets to Yamcs (<code>{{ yamcs_harness.target }}</code>). Click <strong>Start sending</strong>, wait a few seconds, then click <strong>Stop sending</strong> to replay and plot the captured interval.</p>
+    <p class="harness-note">Streams test CCSDS packets to Yamcs (<code>{{ yamcs_harness.target }}</code>). Click
+      <strong>Start sending</strong>, wait a few seconds, then click <strong>Stop sending</strong> to replay and plot
+      the captured interval.
+    </p>
     <div class="harness-controls-grid">
       <label>
         Feed source
         <select name="mode" data-harness-mode>
-          <option value="golden"{% if yamcs_harness.mode == "golden" %} selected{% endif %}>Golden EPS frames (nominal + alarm limits)</option>
-          <option value="birds"{% if yamcs_harness.mode == "birds" %} selected{% endif %}>BIRDS UGUISU rows (real CubeSat data)</option>
+          <option value="golden" {% if yamcs_harness.mode=="golden" %} selected{% endif %}>Golden EPS frames (nominal +
+            alarm limits)</option>
+          <option value="birds" {% if yamcs_harness.mode=="birds" %} selected{% endif %}>BIRDS UGUISU rows (real CubeSat
+            data)</option>
         </select>
       </label>
       <label>
         Interval (s)
-        <input name="interval" type="number" step="0.25" min="0.25" max="10" value="{{ yamcs_harness.interval }}" data-harness-interval>
+        <input name="interval" type="number" step="0.25" min="0.25" max="10" value="{{ yamcs_harness.interval }}"
+          data-harness-interval>
       </label>
-      <button type="submit" class="button-primary" data-harness-start{% if yamcs_harness.running %} disabled{% endif %}>Start sending</button>
-      <button type="submit" formaction="/runs/yamcs/harness/stop" class="button-secondary" data-harness-stop{% if not yamcs_harness.running %} disabled{% endif %}>Stop sending</button>
+      <button type="submit" class="button-primary" data-harness-start{% if yamcs_harness.running %} disabled{% endif
+        %}>Start sending</button>
+      <button type="submit" formaction="/runs/yamcs/harness/stop" class="button-secondary" data-harness-stop{% if not
+        yamcs_harness.running %} disabled{% endif %}>Stop sending</button>
     </div>
     <dl class="plot-summary harness-summary">
       <div><dt>Packets sent</dt><dd data-harness-count>{{ yamcs_harness.packets_sent }}</dd></div>
@@ -360,13 +434,17 @@
   </form>
   {% endif %}
 
-  <form class="replay-form yamcs-preset-form{% if yamcs_window == 'custom' %} has-custom-dates{% endif %}" method="get" action="/runs" data-yamcs-replay-form>
-    <input type="hidden" name="source" value="yamcs">
+  <form class="replay-form yamcs-replay-grid" method="get" action="/runs#yamcs-replay-title" data-yamcs-replay-form>
+    <input type="hidden" name="satellite" value="{{ satellite }}">
+    <input type="hidden" name="sheet" value="{{ sheet }}">
+    <input type="hidden" name="first_row" value="{{ first_row }}">
+    <input type="hidden" name="last_row" value="{{ last_row }}">
     <label>
-      Parameter
+      Plot parameter
       <select name="yamcs_parameter" data-yamcs-param>
         {% for opt in yamcs_parameter_options %}
-        <option value="{{ opt.name }}"{% if opt.name == yamcs_parameter %} selected{% endif %}>{{ opt.short_name }} · {{ opt.unit }}</option>
+        <option value="{{ opt.name }}" {% if opt.name==yamcs_parameter %} selected{% endif %}>{{ opt.short_name }} · {{
+          opt.unit }}</option>
         {% endfor %}
       </select>
     </label>
@@ -387,13 +465,14 @@
     </label>
     <input type="hidden" name="yamcs_start" value="{{ yamcs_exact_start }}" data-exact-date{% if yamcs_window not in ('saved', 'last_session') %} disabled{% endif %}>
     <input type="hidden" name="yamcs_stop" value="{{ yamcs_exact_stop }}" data-exact-date{% if yamcs_window not in ('saved', 'last_session') %} disabled{% endif %}>
-    <label class="custom-date-field"{% if yamcs_window != 'custom' %} hidden{% endif %} data-custom-date>
-      From (UTC)
-      <input name="yamcs_start" type="datetime-local" step="1" value="{{ yamcs_start_picker }}" data-yamcs-start{% if yamcs_window != 'custom' %} disabled{% endif %}>
+    <label>
+      Stop UTC (exclusive)
+      <input class="mono-input" name="yamcs_stop" type="text" placeholder="2026-12-09T18:05:00Z"
+        value="{{ yamcs_stop or yamcs_harness.stopped_at or '' }}" data-yamcs-stop required>
     </label>
-    <label class="custom-date-field"{% if yamcs_window != 'custom' %} hidden{% endif %} data-custom-date>
-      To (UTC)
-      <input name="yamcs_stop" type="datetime-local" step="1" value="{{ yamcs_stop_picker }}" data-yamcs-stop{% if yamcs_window != 'custom' %} disabled{% endif %}>
+    <label>
+      MDB revision
+      <input name="yamcs_mdb" type="text" value="{{ yamcs_mdb }}" data-yamcs-mdb>
     </label>
     <button type="submit">Run replay</button>
   </form>
@@ -406,11 +485,27 @@
   {% elif yamcs_replay %}
   <div class="replay-summary">
     <dl>
-      <div><dt>Run ID</dt><dd class="hash-value">{{ yamcs_replay.run_id }}</dd></div>
-      <div><dt>UTC window</dt><dd>{{ yamcs_replay.window_range_label }}</dd></div>
-      <div><dt>Plotted samples</dt><dd>{{ yamcs_replay.plot_sample_count }}</dd></div>
-      <div><dt>Observations</dt><dd>{{ yamcs_replay.manifest.observation_count }}</dd></div>
-      <div><dt>Limit violations</dt><dd>{{ yamcs_replay.manifest.limit_violation_count }}</dd></div>
+      <div>
+        <dt>Run ID</dt>
+        <dd>{{ yamcs_replay.run_id }}</dd>
+      </div>
+      <div>
+        <dt>Plotted samples</dt>
+        <dd>{{ yamcs_replay.plot_sample_count }}</dd>
+      </div>
+      <div>
+        <dt>Observations</dt>
+        <dd>{{ yamcs_replay.manifest.observation_count }}</dd>
+      </div>
+      <div>
+        <dt>Limit violations</dt>
+        <dd>{{ yamcs_replay.manifest.limit_violation_count }}</dd>
+      </div>
+      <div>
+        <dt>Yamcs · mapping</dt>
+        <dd>{{ (yamcs_replay.manifest.access.yamcs_version or "—") ~ " · " ~
+          yamcs_replay.manifest.replay.mapping_version }}</dd>
+      </div>
     </dl>
   </div>
 
@@ -418,41 +513,60 @@
     <figcaption>
       <p class="section-label">Measured evidence</p>
       <h3 id="yamcs-plot-title">{{ yamcs_replay.plot_label }}</h3>
-      <span>Unit: {{ yamcs_replay.plot_unit }} · X-axis: elapsed seconds from {{ yamcs_replay.window_start_label }} · source: Yamcs ParameterArchive ({{ yamcs_replay.instance }})</span>
+      <span>Unit: {{ yamcs_replay.plot_unit }} · X-axis: elapsed seconds from {{ yamcs_replay.window_start_label }} ·
+        source: Yamcs ParameterArchive ({{ yamcs_replay.instance }})</span>
       <dl class="plot-summary">
-        <div><dt>Samples</dt><dd>{{ yamcs_replay.plot_sample_count }}</dd></div>
-        <div><dt>Minimum</dt><dd>{{ (yamcs_replay.plot_minimum|round(3) ~ " " ~ yamcs_replay.plot_unit) if yamcs_replay.plot_minimum is not none else "Not available" }}</dd></div>
-        <div><dt>Maximum</dt><dd>{{ (yamcs_replay.plot_maximum|round(3) ~ " " ~ yamcs_replay.plot_unit) if yamcs_replay.plot_maximum is not none else "Not available" }}</dd></div>
-        <div><dt>Latest</dt><dd>{{ (yamcs_replay.plot_latest|round(3) ~ " " ~ yamcs_replay.plot_unit) if yamcs_replay.plot_latest is not none else "Not available" }}</dd></div>
+        <div>
+          <dt>Samples</dt>
+          <dd>{{ yamcs_replay.plot_sample_count }}</dd>
+        </div>
+        <div>
+          <dt>Minimum</dt>
+          <dd>{{ (yamcs_replay.plot_minimum|round(3) ~ " " ~ yamcs_replay.plot_unit) if yamcs_replay.plot_minimum is not
+            none else "Not available" }}</dd>
+        </div>
+        <div>
+          <dt>Maximum</dt>
+          <dd>{{ (yamcs_replay.plot_maximum|round(3) ~ " " ~ yamcs_replay.plot_unit) if yamcs_replay.plot_maximum is not
+            none else "Not available" }}</dd>
+        </div>
+        <div>
+          <dt>Latest</dt>
+          <dd>{{ (yamcs_replay.plot_latest|round(3) ~ " " ~ yamcs_replay.plot_unit) if yamcs_replay.plot_latest is not
+            none else "Not available" }}</dd>
+        </div>
       </dl>
       {% if yamcs_replay.plot_limit_violations > 0 %}
       <p class="plot-notice" role="note">
-        <strong>{{ yamcs_replay.plot_limit_violations }} plotted sample{{ "" if yamcs_replay.plot_limit_violations == 1 else "s" }} exceeded XTCE alarm limits.</strong>
+        <strong>{{ yamcs_replay.plot_limit_violations }} plotted sample{{ "" if yamcs_replay.plot_limit_violations == 1
+          else "s" }} exceeded XTCE alarm limits.</strong>
         Highlighted in amber below. Limit violations remain valid measurements and are recorded in metadata.
       </p>
       {% endif %}
       {% if yamcs_replay.plot_excluded %}
       <p class="plot-notice" role="note">
-        <strong>{{ yamcs_replay.plot_excluded|length }} archive record{{ "" if yamcs_replay.plot_excluded|length == 1 else "s" }} omitted from plot.</strong>
+        <strong>{{ yamcs_replay.plot_excluded|length }} archive record{{ "" if yamcs_replay.plot_excluded|length == 1
+          else "s" }} omitted from plot.</strong>
         Missing or non-numeric parameter records are left out of the plot, not estimated.
       </p>
       {% endif %}
     </figcaption>
     {% if yamcs_replay.plot_sample_count > 0 %}
-    <svg viewBox="0 0 720 220" role="img" aria-label="{{ yamcs_replay.plot_parameter }} plotted against elapsed seconds in UTC">
+    <svg viewBox="0 0 720 220" role="img"
+      aria-label="{{ yamcs_replay.plot_parameter }} plotted against elapsed seconds in UTC">
       <line x1="48" y1="190" x2="690" y2="190" class="axis-line"></line>
       <line x1="48" y1="20" x2="48" y2="190" class="axis-line"></line>
       {% for tick in yamcs_replay.plot_y_ticks %}
-        {% set tick_index = loop.index0 %}
-        {% set tick_y = 190 - tick_index * 42.5 %}
-        <line x1="48" y1="{{ tick_y|round(2) }}" x2="690" y2="{{ tick_y|round(2) }}" class="grid-line"></line>
-        <text x="42" y="{{ (tick_y + 4)|round(2) }}" text-anchor="end" class="axis-label">{{ tick|round(2) }}</text>
+      {% set tick_index = loop.index0 %}
+      {% set tick_y = 190 - tick_index * 42.5 %}
+      <line x1="48" y1="{{ tick_y|round(2) }}" x2="690" y2="{{ tick_y|round(2) }}" class="grid-line"></line>
+      <text x="42" y="{{ (tick_y + 4)|round(2) }}" text-anchor="end" class="axis-label">{{ tick|round(2) }}</text>
       {% endfor %}
       {% for tick in yamcs_replay.plot_x_ticks %}
-        {% set tick_index = loop.index0 %}
-        {% set tick_x = 48 + tick_index * 160.5 %}
-        <line x1="{{ tick_x|round(2) }}" y1="190" x2="{{ tick_x|round(2) }}" y2="194" class="axis-line"></line>
-        <text x="{{ tick_x|round(2) }}" y="210" text-anchor="middle" class="axis-label">{{ tick|round(2) }}s</text>
+      {% set tick_index = loop.index0 %}
+      {% set tick_x = 48 + tick_index * 160.5 %}
+      <line x1="{{ tick_x|round(2) }}" y1="190" x2="{{ tick_x|round(2) }}" y2="194" class="axis-line"></line>
+      <text x="{{ tick_x|round(2) }}" y="210" text-anchor="middle" class="axis-label">{{ tick|round(2) }}s</text>
       {% endfor %}
       {% if yamcs_replay.plot_sample_count > 1 %}
       <polyline class="yamcs-trace-line" points="{{ yamcs_replay.polyline_points }}"></polyline>
@@ -478,10 +592,22 @@
       <p class="section-label">Selected Yamcs measurement</p>
       <p class="point-detail-empty">Select a point on the trace to inspect its Yamcs archive evidence.</p>
       <dl hidden>
-        <div><dt>Engineering value</dt><dd data-yamcs-detail-value>—</dd></div>
-        <div><dt>Generation time (UTC)</dt><dd data-yamcs-detail-utc>—</dd></div>
-        <div><dt>Raw count</dt><dd data-yamcs-detail-raw>—</dd></div>
-        <div><dt>Yamcs status</dt><dd data-yamcs-detail-status>—</dd></div>
+        <div>
+          <dt>Engineering value</dt>
+          <dd data-yamcs-detail-value>—</dd>
+        </div>
+        <div>
+          <dt>Generation time (UTC)</dt>
+          <dd data-yamcs-detail-utc>—</dd>
+        </div>
+        <div>
+          <dt>Raw count</dt>
+          <dd data-yamcs-detail-raw>—</dd>
+        </div>
+        <div>
+          <dt>Yamcs status</dt>
+          <dd data-yamcs-detail-status>—</dd>
+        </div>
       </dl>
     </aside>
     {% else %}
@@ -497,9 +623,15 @@
       <p class="section-label">Quality counts</p>
       <dl class="quality-list">
         {% for quality, count in yamcs_replay.manifest.quality_counts.items() %}
-        <div><dt>{{ quality }}</dt><dd>{{ count }}</dd></div>
+        <div>
+          <dt>{{ quality }}</dt>
+          <dd>{{ count }}</dd>
+        </div>
         {% endfor %}
-        <div><dt>limit violations</dt><dd>{{ yamcs_replay.manifest.limit_violation_count }}</dd></div>
+        <div>
+          <dt>limit violations</dt>
+          <dd>{{ yamcs_replay.manifest.limit_violation_count }}</dd>
+        </div>
       </dl>
     </section>
     <section>
@@ -511,7 +643,8 @@
       </ul>
       {% if yamcs_replay.manifest.evidence_refs|length > 12 %}
       <details class="evidence-more">
-        <summary>Expand {{ yamcs_replay.manifest.evidence_refs|length - 12 }} additional Yamcs references ({{ yamcs_replay.manifest.evidence_refs|length }} total)</summary>
+        <summary>Expand {{ yamcs_replay.manifest.evidence_refs|length - 12 }} additional Yamcs references ({{
+          yamcs_replay.manifest.evidence_refs|length }} total)</summary>
         <ul class="evidence-list">
           {% for ref in yamcs_replay.manifest.evidence_refs[12:] %}
           <li><code>{{ ref }}</code></li>
@@ -531,7 +664,8 @@
       <li>
         <a href="/runs?source=yamcs&amp;yamcs_window=saved&amp;yamcs_parameter={{ yamcs_parameter|urlencode }}&amp;yamcs_start={{ run.start|urlencode }}&amp;yamcs_stop={{ run.stop|urlencode }}">
           <code>{{ run.run_id }}</code>
-          <span>{{ run.observation_count }} obs · {{ run.limit_violation_count }} limit violations · {{ run.start }} → {{ run.stop }}</span>
+          <span>{{ run.observation_count }} obs · {{ run.limit_violation_count }} limit violations · {{ run.start }} →
+            {{ run.stop }}</span>
         </a>
       </li>
       {% endfor %}
@@ -539,12 +673,13 @@
   </div>
   {% endif %}
 </section>
-{% endif %}
+  {% endif %}
 {% elif active_path == "/advisories" %}
 <section class="empty-state panel">
   <p class="section-label">Advisories</p>
   <h2>No advisory method configured</h2>
-  <p>No fault, health or prediction claim is available until a reviewed method and labeled or synthetic validation basis exist.</p>
+  <p>No fault, health or prediction claim is available until a reviewed method and labeled or synthetic validation basis
+    exist.</p>
   <a class="button-secondary" href="/runs">Open evidence replay</a>
 </section>
 {% else %}
