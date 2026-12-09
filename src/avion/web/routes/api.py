@@ -1,6 +1,8 @@
 """JSON API routes."""
 
-from fastapi import APIRouter
+from typing import List, Optional
+
+from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, Field
 
 from avion.web.services.birds import (
@@ -9,6 +11,12 @@ from avion.web.services.birds import (
     replay_context,
     workbook_sheets,
 )
+from avion.web.services.yamcs import (
+    recent_yamcs_runs,
+    run_yamcs_replay,
+    yamcs_status,
+)
+from avion.web.services.yamcs_harness import harness
 
 router = APIRouter(prefix="/api")
 
@@ -81,3 +89,66 @@ def replay(request: ReplayRequestModel) -> dict:
         "source_row_count": manifest.source_row_count,
         "identity_sha256": manifest.identity_sha256,
     }
+
+
+class YamcsReplayRequestModel(BaseModel):
+    instance: Optional[str] = None
+    parameters: List[str] = Field(min_length=1)
+    start: str = Field(min_length=1)
+    stop: str = Field(min_length=1)
+    mdb_revision: Optional[str] = "xtce-1.0"
+
+
+class HarnessStartRequestModel(BaseModel):
+    mode: str = Field(default="golden")
+    interval: float = Field(default=1.0, ge=0.1, le=10.0)
+
+
+@router.get("/yamcs/status")
+def api_yamcs_status() -> dict:
+    return {
+        **yamcs_status(),
+        "recent_runs": recent_yamcs_runs(),
+    }
+
+
+@router.post("/yamcs/replay")
+def api_yamcs_replay(request: YamcsReplayRequestModel) -> dict:
+    try:
+        return run_yamcs_replay(
+            instance=request.instance,
+            parameters=request.parameters,
+            start=request.start,
+            stop=request.stop,
+            mdb_revision=request.mdb_revision,
+        )
+    except ValueError as exc:
+        return {"status": "invalid", "reason": str(exc)}
+    except Exception as exc:
+        return {
+            "status": "unavailable",
+            "reason": f"{type(exc).__name__}: {exc}",
+        }
+
+
+@router.get("/yamcs/harness/status")
+def api_yamcs_harness_status() -> dict:
+    return harness.status()
+
+
+@router.post("/yamcs/harness/start")
+def api_yamcs_harness_start(request: HarnessStartRequestModel) -> dict:
+    try:
+        return harness.start(mode=request.mode, interval=request.interval)
+    except PermissionError as exc:
+        raise HTTPException(status_code=403, detail=str(exc)) from exc
+    except (ValueError, FileNotFoundError) as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+
+@router.post("/yamcs/harness/stop")
+def api_yamcs_harness_stop() -> dict:
+    try:
+        return harness.stop()
+    except PermissionError as exc:
+        raise HTTPException(status_code=403, detail=str(exc)) from exc

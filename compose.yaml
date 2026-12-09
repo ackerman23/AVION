@@ -20,6 +20,10 @@ services:
       AVION_DATA_DIR: /app/data/raw/birds
       AVION_RUN_DIR: /tmp/avion-runs
       AVION_YAMCS_HOST: ${AVION_YAMCS_HOST:-yamcs:8090}
+      AVION_YAMCS_INSTANCE: ${AVION_YAMCS_INSTANCE:-avion-eps}
+      AVION_YAMCS_TM_HOST: ${AVION_YAMCS_TM_HOST:-yamcs}
+      AVION_YAMCS_TM_PORT: ${AVION_YAMCS_TM_PORT:-10015}
+      AVION_ENABLE_TEST_HARNESS: ${AVION_ENABLE_TEST_HARNESS:-true}
     restart: unless-stopped
 
   yamcs:

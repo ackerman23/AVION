@@ -264,3 +264,55 @@ def test_api_replay_rejects_reversed_row_range(synthetic_birds) -> None:
     assert response.status_code == 200
     assert response.json()["status"] == "invalid"
     assert response.json()["reason"] == "last_row must not precede first_row"
+
+
+def test_yamcs_harness_is_disabled_by_default(monkeypatch) -> None:
+    monkeypatch.delenv("AVION_ENABLE_TEST_HARNESS", raising=False)
+
+    status = client.get("/api/yamcs/harness/status")
+    assert status.status_code == 200
+    assert status.json()["enabled"] is False
+
+    start = client.post("/api/yamcs/harness/start", json={"mode": "golden"})
+    assert start.status_code == 403
+
+    stop = client.post("/api/yamcs/harness/stop")
+    assert stop.status_code == 403
+
+    runs_page = client.get("/runs")
+    assert runs_page.status_code == 200
+    assert "Bounded Yamcs archive replay" in runs_page.text
+    assert "Start sending" not in runs_page.text
+
+
+def test_yamcs_harness_start_and_stop_when_opted_in(monkeypatch) -> None:
+    monkeypatch.setenv("AVION_ENABLE_TEST_HARNESS", "true")
+    monkeypatch.setenv("AVION_YAMCS_TM_HOST", "127.0.0.1")
+    monkeypatch.setenv("AVION_YAMCS_TM_PORT", "19999")
+
+    runs_page = client.get("/runs")
+    assert runs_page.status_code == 200
+    assert "Start sending" in runs_page.text
+    assert "Stop sending" in runs_page.text
+
+    started = client.post("/api/yamcs/harness/start", json={"mode": "golden", "interval": 0.1})
+    assert started.status_code == 200
+    assert started.json()["running"] is True
+
+    stopped = client.post("/api/yamcs/harness/stop")
+    assert stopped.status_code == 200
+    assert stopped.json()["running"] is False
+    assert stopped.json()["stopped_at"] is not None
+
+
+def test_api_yamcs_replay_rejects_reversed_interval() -> None:
+    response = client.post(
+        "/api/yamcs/replay",
+        json={
+            "parameters": ["/AVION/EPS/BatteryVoltage"],
+            "start": "2026-12-09T18:05:00Z",
+            "stop": "2026-12-09T18:00:00Z",
+        },
+    )
+    assert response.status_code == 200
+    assert response.json()["status"] == "invalid"

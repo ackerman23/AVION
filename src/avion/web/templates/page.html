@@ -118,6 +118,37 @@
   </div>
   {% endif %}
 </section>
+
+<section class="panel evidence-panel yamcs-panel" aria-labelledby="yamcs-dataset-title">
+  <div class="section-heading">
+    <div>
+      <p class="section-label">Mission archive source (read-only)</p>
+      <h2 id="yamcs-dataset-title">Yamcs Parameter Archive</h2>
+    </div>
+    <span class="section-meta">{{ "Connected · " ~ yamcs_info.version if yamcs_info.available else "Unavailable" }}</span>
+  </div>
+  {% if yamcs_info.available %}
+  <dl class="dataset-list">
+    <div>
+      <dt>Instance</dt>
+      <dd><strong>{{ yamcs_info.instance }}</strong> <span>{{ yamcs_info.host }} · read-only ParameterArchive · no command route</span></dd>
+    </div>
+  </dl>
+  {% if yamcs_info.parameters %}
+  <div class="sheet-list">
+    <p class="section-label">Loaded XTCE parameters</p>
+    {% for param in yamcs_info.parameters %}
+    <span>{{ param.name }} ({{ param.unit }})</span>
+    {% endfor %}
+  </div>
+  {% endif %}
+  {% else %}
+  <div class="empty-inline">
+    <h3>Yamcs server not reachable</h3>
+    <p>Start the optional Yamcs service with <code>make yamcs-up</code> (target: <code>{{ yamcs_info.host }}</code>).</p>
+  </div>
+  {% endif %}
+</section>
 {% elif active_path == "/runs" %}
 <section class="panel replay-panel" aria-labelledby="replay-title">
   <div class="section-heading">
@@ -256,6 +287,105 @@
       </details>
       {% endif %}
     </section>
+  </div>
+  {% endif %}
+</section>
+
+<section class="panel replay-panel yamcs-panel" aria-labelledby="yamcs-replay-title">
+  <div class="section-heading">
+    <div>
+      <p class="section-label">Yamcs Parameter Archive (read-only)</p>
+      <h2 id="yamcs-replay-title">Bounded Yamcs archive replay</h2>
+    </div>
+    <span class="section-meta">{{ "Connected · " ~ yamcs_info.version if yamcs_info.available else "Unavailable" }}</span>
+  </div>
+
+  {% if yamcs_harness.enabled %}
+  <div class="harness-card" data-yamcs-harness>
+    <div class="harness-header">
+      <div>
+        <p class="section-label">Local test harness (non-operational)</p>
+        <h3>UDP telemetry packet sender</h3>
+      </div>
+      <span class="harness-badge" data-harness-state>{{ "Running" if yamcs_harness.running else "Stopped" }}</span>
+    </div>
+    <p class="harness-note">Feeds test CCSDS packets to Yamcs (<code>{{ yamcs_harness.target }}</code>) so you can exercise AVION's read-only archive replay. Disabled outside local dev.</p>
+    <div class="harness-controls">
+      <label>
+        Feed mode
+        <select data-harness-mode>
+          <option value="golden"{% if yamcs_harness.mode == "golden" %} selected{% endif %}>Golden EPS frames (nominal + alarms)</option>
+          <option value="birds"{% if yamcs_harness.mode == "birds" %} selected{% endif %}>BIRDS UGUISU rows (real CubeSat data)</option>
+        </select>
+      </label>
+      <label>
+        Interval (s)
+        <input type="number" step="0.25" min="0.25" max="10" value="{{ yamcs_harness.interval }}" data-harness-interval>
+      </label>
+      <div class="harness-buttons">
+        <button type="button" data-harness-start{% if yamcs_harness.running %} disabled{% endif %}>Start sending</button>
+        <button type="button" class="button-secondary" data-harness-stop{% if not yamcs_harness.running %} disabled{% endif %}>Stop sending</button>
+      </div>
+    </div>
+    <dl class="harness-metrics">
+      <div><dt>Packets sent</dt><dd data-harness-count>{{ yamcs_harness.packets_sent }}</dd></div>
+      <div><dt>Window start (UTC)</dt><dd data-harness-start-utc>{{ yamcs_harness.started_at or "—" }}</dd></div>
+      <div><dt>Last packet</dt><dd data-harness-last>{{ yamcs_harness.last_frame or "—" }}</dd></div>
+    </dl>
+  </div>
+  {% endif %}
+
+  <form class="yamcs-replay-form" data-yamcs-replay-form>
+    <fieldset class="yamcs-param-set">
+      <legend>XTCE parameters</legend>
+      {% if yamcs_info.parameters %}
+        {% for param in yamcs_info.parameters %}
+        <label class="checkbox-pill">
+          <input type="checkbox" name="parameters" value="{{ param.name }}"{% if param.name in yamcs_default_parameters %} checked{% endif %}>
+          <span>{{ param.name }} ({{ param.unit }})</span>
+        </label>
+        {% endfor %}
+      {% else %}
+        {% for pname in yamcs_default_parameters %}
+        <label class="checkbox-pill">
+          <input type="checkbox" name="parameters" value="{{ pname }}" checked>
+          <span>{{ pname }}</span>
+        </label>
+        {% endfor %}
+      {% endif %}
+    </fieldset>
+    <div class="replay-form">
+      <label>
+        Start UTC (ISO 8601)
+        <input name="start" type="text" placeholder="2026-12-09T18:00:00Z" value="{{ yamcs_harness.started_at or '' }}" data-yamcs-start required>
+      </label>
+      <label>
+        Stop UTC (ISO 8601)
+        <input name="stop" type="text" placeholder="2026-12-09T18:05:00Z" value="{{ yamcs_harness.stopped_at or yamcs_harness.last_packet_at or '' }}" data-yamcs-stop required>
+      </label>
+      <label>
+        MDB revision
+        <input name="mdb_revision" type="text" value="xtce-1.0" data-yamcs-mdb>
+      </label>
+      <button type="submit" data-yamcs-submit>Run Yamcs replay</button>
+    </div>
+  </form>
+
+  <div class="yamcs-replay-output" data-yamcs-output aria-live="polite" hidden></div>
+
+  {% if yamcs_runs %}
+  <div class="yamcs-recent-runs">
+    <p class="section-label">Recent Yamcs replay manifests</p>
+    <ul class="evidence-list">
+      {% for run in yamcs_runs %}
+      <li>
+        <code>{{ run.run_id }}</code> —
+        {{ run.observation_count }} obs,
+        {{ run.limit_violation_count }} limit violations,
+        {{ run.start }} → {{ run.stop }}
+      </li>
+      {% endfor %}
+    </ul>
   </div>
   {% endif %}
 </section>

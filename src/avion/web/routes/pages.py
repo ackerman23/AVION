@@ -16,6 +16,12 @@ from avion.web.services.birds import (
     replay_context,
     workbook_sheets,
 )
+from avion.web.services.yamcs import (
+    DEFAULT_PARAMETERS,
+    recent_yamcs_runs,
+    yamcs_status,
+)
+from avion.web.services.yamcs_harness import harness
 
 router = APIRouter()
 BASE_DIR = Path(__file__).resolve().parents[1]
@@ -61,6 +67,7 @@ def datasets(request: Request) -> HTMLResponse:
         selected_satellite=selected,
         sheets=sheets,
         commit=BIRDS_COMMIT,
+        yamcs_info=yamcs_status(),
     )
 
 
@@ -96,6 +103,10 @@ def runs(
         last_row=last_row,
         validated_satellites=VALIDATED_SATELLITES,
         available_sheets=workbook_sheets(path) if path is not None else [],
+        yamcs_info=yamcs_status(),
+        yamcs_default_parameters=DEFAULT_PARAMETERS,
+        yamcs_runs=recent_yamcs_runs(),
+        yamcs_harness=harness.status(),
     )
 
 
