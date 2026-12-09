@@ -3,7 +3,8 @@
 services:
   - class: org.yamcs.archive.XtceTmRecorder
   - class: org.yamcs.archive.ParameterRecorder
-  - class: org.yamcs.archive.IndexServer
+  - class: org.yamcs.archive.EventRecorder
+  - class: org.yamcs.archive.AlarmRecorder
   - class: org.yamcs.ProcessorCreatorService
     args:
       name: realtime
@@ -30,6 +31,11 @@ streamConfig:
   tm:
     - name: tm_realtime
       processor: realtime
+      rootContainer: /AVION/EPS/EpsHousekeepingPacket
   param:
     - pp_realtime
     - sys_param
+  event:
+    - events_realtime
+  parameterAlarm:
+    - alarms_realtime

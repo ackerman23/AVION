@@ -1,0 +1,12 @@
+# Read-only telemetry processor for AVION Yamcs test instance.
+# Telecommanding services are intentionally omitted.
+realtime:
+  services:
+    - class: org.yamcs.StreamTmPacketProvider
+  config:
+    alarm:
+      parameterCheck: true
+      parameterServer: enabled
+    parameterCache:
+      enabled: true
+      cacheAll: true
