@@ -1003,112 +1003,227 @@ button:focus-visible {
 }
 
 .harness-card {
-  margin: 16px 0 20px;
+  margin: 18px 0 0;
   padding: 16px;
   border: 1px solid var(--line);
-  border-radius: 6px;
+  border-radius: 5px;
   background: var(--surface-muted);
 }
 
 .harness-header {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   justify-content: space-between;
   gap: 12px;
 }
 
 .harness-header h3 {
-  margin: 2px 0 0;
+  margin: 4px 0 0;
   font-size: 14px;
 }
 
 .harness-badge {
-  padding: 3px 10px;
-  border: 1px solid var(--line);
-  border-radius: 999px;
-  font-size: 11px;
-  font-weight: 600;
-}
-
-.harness-note {
-  margin: 8px 0 12px;
-  color: var(--muted);
-  font-size: 12px;
-}
-
-.harness-controls {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-end;
-  gap: 12px;
-}
-
-.harness-controls label {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  font-size: 12px;
-}
-
-.harness-buttons {
-  display: flex;
-  gap: 8px;
-}
-
-.harness-metrics {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 12px;
-  margin: 14px 0 0;
-  padding-top: 12px;
-  border-top: 1px solid var(--line);
-  font-size: 12px;
-}
-
-.harness-metrics dt {
-  color: var(--muted);
-  font-size: 11px;
-}
-
-.harness-metrics dd {
-  margin: 2px 0 0;
-  font-weight: 600;
-  word-break: break-word;
-}
-
-.yamcs-param-set {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin: 0 0 14px;
-  padding: 10px 12px;
-  border: 1px solid var(--line);
-  border-radius: 6px;
-}
-
-.yamcs-param-set legend {
-  padding: 0 6px;
-  font-size: 11px;
-  color: var(--muted);
-}
-
-.checkbox-pill {
   display: inline-flex;
   align-items: center;
   gap: 6px;
   padding: 4px 10px;
-  border: 1px solid var(--line);
+  border: 1px solid var(--line-strong);
   border-radius: 999px;
+  background: #fff;
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 650;
+}
+
+.harness-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #9ba6aa;
+}
+
+.harness-badge.is-running {
+  border-color: #2e7d5b;
+  color: #1f5f43;
+}
+
+.harness-badge.is-running .harness-dot {
+  background: #2e7d5b;
+}
+
+.harness-note {
+  margin: 8px 0 14px;
+  color: var(--muted);
+  line-height: 1.5;
   font-size: 12px;
+}
+
+.harness-controls-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 260px) minmax(0, 120px) auto auto;
+  justify-content: start;
+  gap: 10px;
+  align-items: end;
+}
+
+.harness-controls-grid label {
+  display: grid;
+  gap: 6px;
+  color: var(--muted);
+  font-size: 11px;
+}
+
+.harness-controls-grid input,
+.harness-controls-grid select {
+  width: 100%;
+  min-height: 38px;
+  border: 1px solid var(--line-strong);
+  border-radius: 4px;
+  background: #fff;
+  padding: 0 8px;
+  color: var(--ink);
+  font: inherit;
+}
+
+.button-primary {
+  min-height: 38px;
+  border: 1px solid var(--accent);
+  border-radius: 4px;
+  background: var(--accent);
+  color: #fff;
+  padding: 0 14px;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 650;
   cursor: pointer;
 }
 
-.yamcs-replay-output {
-  margin-top: 16px;
+.harness-controls-grid .button-secondary {
+  border-radius: 4px;
+  cursor: pointer;
+  font: inherit;
+  font-size: 12px;
+}
+
+.harness-controls-grid button:disabled,
+.replay-form button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.harness-summary {
+  grid-template-columns: 120px minmax(0, 1.1fr) minmax(0, 1.4fr);
+  margin-top: 14px;
+}
+
+.mono-cell {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 11px !important;
+  overflow-wrap: anywhere;
+}
+
+.yamcs-replay-grid {
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1.45fr) minmax(0, 1.45fr) minmax(0, 110px) auto;
+}
+
+.yamcs-replay-grid .mono-input {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 11.5px;
+}
+
+.yamcs-trace-line {
+  fill: none;
+  stroke: #315f66;
+  stroke-width: 1.5;
+  stroke-opacity: 0.55;
+}
+
+.yamcs-point:focus {
+  outline: none;
+}
+
+.yamcs-point.is-violation .point-mark {
+  fill: #b85c2b;
+}
+
+.yamcs-point:focus .point-mark,
+.yamcs-point.is-selected .point-mark {
+  r: 4.5;
+  fill: #ffffff;
+  stroke: #315f66;
+  stroke-width: 2;
+}
+
+.yamcs-point.is-violation:focus .point-mark,
+.yamcs-point.is-violation.is-selected .point-mark {
+  stroke: #b85c2b;
 }
 
 .yamcs-recent-runs {
   margin-top: 18px;
   padding-top: 14px;
   border-top: 1px solid var(--line);
+}
+
+.yamcs-run-links {
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 6px;
+}
+
+.yamcs-run-links a {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  background: var(--surface-muted);
+  text-decoration: none;
+  font-size: 12px;
+}
+
+.yamcs-run-links a:hover {
+  border-color: var(--line-strong);
+  background: #fff;
+}
+
+.yamcs-run-links code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 11px;
+  font-weight: 650;
+  color: var(--ink);
+}
+
+.yamcs-run-links span {
+  color: var(--muted);
+  font-size: 11px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+@media (max-width: 980px) {
+  .yamcs-replay-grid,
+  .harness-controls-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .harness-summary {
+    grid-template-columns: 1fr;
+  }
+
+  .harness-summary div + div {
+    border-left: 0;
+    border-top: 1px solid var(--line);
+  }
+}
+
+@media (max-width: 520px) {
+  .yamcs-replay-grid,
+  .harness-controls-grid {
+    grid-template-columns: 1fr;
+  }
 }

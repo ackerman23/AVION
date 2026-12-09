@@ -12,7 +12,7 @@ import os
 import socket
 import struct
 import threading
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any, Optional
 
@@ -186,7 +186,12 @@ class UdpTestHarness:
         if thread is not None and thread.is_alive():
             thread.join(timeout=2.0)
         with self._lock:
-            self._stopped_at = datetime.now(timezone.utc).isoformat()
+            stopped_dt = datetime.now(timezone.utc) + timedelta(seconds=1)
+            if self._last_packet_at:
+                last_dt = datetime.fromisoformat(self._last_packet_at) + timedelta(seconds=1)
+                if last_dt > stopped_dt:
+                    stopped_dt = last_dt
+            self._stopped_at = stopped_dt.isoformat()
         return self.status()
 
     def _run_loop(

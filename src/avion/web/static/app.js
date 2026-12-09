@@ -1,12 +1,15 @@
 "use strict";
 
 function selectPlotPoint(point) {
-  document.querySelectorAll(".plot-point.is-selected").forEach((selected) => {
+  const scope = point.closest(".telemetry-plot") || document;
+  scope.querySelectorAll(".plot-point.is-selected").forEach((selected) => {
     selected.classList.remove("is-selected");
   });
   point.classList.add("is-selected");
 
-  const detail = document.querySelector("[data-point-detail]");
+  const detail =
+    scope.querySelector("[data-point-detail]") ||
+    document.querySelector("[data-point-detail]");
   if (!detail) return;
 
   const empty = detail.querySelector(".point-detail-empty");
@@ -22,6 +25,31 @@ function selectPlotPoint(point) {
     point.dataset.row;
 }
 
+function selectYamcsPoint(point) {
+  const scope = point.closest(".telemetry-plot") || document;
+  scope.querySelectorAll(".yamcs-point.is-selected").forEach((selected) => {
+    selected.classList.remove("is-selected");
+  });
+  point.classList.add("is-selected");
+
+  const detail = scope.querySelector("[data-yamcs-point-detail]");
+  if (!detail) return;
+
+  const empty = detail.querySelector(".point-detail-empty");
+  const list = detail.querySelector("dl");
+  if (empty) empty.hidden = true;
+  if (list) list.hidden = false;
+
+  detail.querySelector("[data-yamcs-detail-value]").textContent =
+    `${point.dataset.value} ${point.dataset.unit}`;
+  detail.querySelector("[data-yamcs-detail-utc]").textContent =
+    `${point.dataset.utc} (+${point.dataset.time}s)`;
+  detail.querySelector("[data-yamcs-detail-raw]").textContent =
+    String(point.dataset.raw);
+  detail.querySelector("[data-yamcs-detail-status]").textContent =
+    point.dataset.status;
+}
+
 document.querySelectorAll(".plot-point").forEach((point) => {
   point.addEventListener("click", () => selectPlotPoint(point));
   point.addEventListener("keydown", (event) => {
@@ -32,68 +60,86 @@ document.querySelectorAll(".plot-point").forEach((point) => {
   });
 });
 
-(function initYamcsControls() {
-  const harnessEl = document.querySelector("[data-yamcs-harness]");
-  const replayForm = document.querySelector("[data-yamcs-replay-form]");
+document.querySelectorAll(".yamcs-point").forEach((point) => {
+  point.addEventListener("click", () => selectYamcsPoint(point));
+  point.addEventListener("keydown", (event) => {
+    if (event.key === "Enter" || event.key === " ") {
+      event.preventDefault();
+      selectYamcsPoint(point);
+    }
+  });
+});
+
+(function initYamcsHarness() {
+  const harnessForm = document.querySelector("[data-yamcs-harness]");
   const startInput = document.querySelector("[data-yamcs-start]");
   const stopInput = document.querySelector("[data-yamcs-stop]");
+  const paramSelect = document.querySelector("[data-yamcs-param]");
+  const mdbInput = document.querySelector("[data-yamcs-mdb]");
+  const paramHidden = document.querySelector("[data-harness-param-hidden]");
+
+  if (paramSelect && paramHidden) {
+    paramSelect.addEventListener("change", () => {
+      paramHidden.value = paramSelect.value;
+    });
+  }
+
+  if (!harnessForm) return;
+
+  const badge = harnessForm.querySelector("[data-harness-state]");
+  const stateLabel = harnessForm.querySelector("[data-harness-state-label]");
+  const startBtn = harnessForm.querySelector("[data-harness-start]");
+  const stopBtn = harnessForm.querySelector("[data-harness-stop]");
+  const modeSel = harnessForm.querySelector("[data-harness-mode]");
+  const intervalInput = harnessForm.querySelector("[data-harness-interval]");
+  const countEl = harnessForm.querySelector("[data-harness-count]");
+  const startUtcEl = harnessForm.querySelector("[data-harness-start-utc]");
+  const lastEl = harnessForm.querySelector("[data-harness-last]");
 
   let pollTimer = null;
 
-  function applyHarnessStatus(state) {
-    if (!harnessEl) return;
-    const badge = harnessEl.querySelector("[data-harness-state]");
-    const startBtn = harnessEl.querySelector("[data-harness-start]");
-    const stopBtn = harnessEl.querySelector("[data-harness-stop]");
-    const countEl = harnessEl.querySelector("[data-harness-count]");
-    const startUtcEl = harnessEl.querySelector("[data-harness-start-utc]");
-    const lastEl = harnessEl.querySelector("[data-harness-last]");
-
-    if (badge) badge.textContent = state.running ? "Running" : "Stopped";
-    if (startBtn) startBtn.disabled = Boolean(state.running);
-    if (stopBtn) stopBtn.disabled = !state.running;
+  function applyStatus(state) {
+    const running = Boolean(state.running);
+    if (badge) badge.classList.toggle("is-running", running);
+    if (stateLabel) stateLabel.textContent = running ? "Sending" : "Idle";
+    if (startBtn) startBtn.disabled = running;
+    if (stopBtn) stopBtn.disabled = !running;
     if (countEl) countEl.textContent = String(state.packets_sent ?? 0);
     if (startUtcEl) startUtcEl.textContent = state.started_at || "—";
-    if (lastEl) lastEl.textContent = state.error ? `Error: ${state.error}` : (state.last_frame || "—");
-
-    if (startInput && state.started_at) {
-      startInput.value = state.started_at;
+    if (lastEl) {
+      lastEl.textContent = state.error
+        ? `Error: ${state.error}`
+        : (state.last_frame || "—");
     }
-    if (stopInput) {
-      const endTs = state.stopped_at || state.last_packet_at;
-      if (endTs) {
-        // Add 2s margin so the final packet falls inside [start, stop)
-        const buffered = new Date(Date.parse(endTs) + 2000).toISOString();
-        stopInput.value = buffered;
+
+    if (running) {
+      if (startInput && state.started_at) startInput.value = state.started_at;
+      if (stopInput && state.last_packet_at) {
+        stopInput.value = new Date(Date.parse(state.last_packet_at) + 1000).toISOString();
       }
-    }
-
-    if (state.running && !pollTimer) {
-      pollTimer = window.setInterval(pollHarness, 1500);
-    } else if (!state.running && pollTimer) {
+      if (!pollTimer) {
+        pollTimer = window.setInterval(pollStatus, 1000);
+      }
+    } else if (pollTimer) {
       window.clearInterval(pollTimer);
       pollTimer = null;
     }
   }
 
-  async function pollHarness() {
+  async function pollStatus() {
     try {
       const res = await fetch("/api/yamcs/harness/status");
-      if (res.ok) applyHarnessStatus(await res.json());
+      if (res.ok) applyStatus(await res.json());
     } catch (_) {
       // Ignore transient poll errors
     }
   }
 
-  if (harnessEl) {
-    const startBtn = harnessEl.querySelector("[data-harness-start]");
-    const stopBtn = harnessEl.querySelector("[data-harness-stop]");
-    const modeSel = harnessEl.querySelector("[data-harness-mode]");
-    const intervalInput = harnessEl.querySelector("[data-harness-interval]");
-
-    if (startBtn) {
-      startBtn.addEventListener("click", async () => {
-        startBtn.disabled = true;
+  if (startBtn) {
+    startBtn.addEventListener("click", async (event) => {
+      event.preventDefault();
+      startBtn.disabled = true;
+      try {
         const res = await fetch("/api/yamcs/harness/start", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
@@ -103,92 +149,50 @@ document.querySelectorAll(".plot-point").forEach((point) => {
           }),
         });
         if (res.ok) {
-          applyHarnessStatus(await res.json());
+          applyStatus(await res.json());
         } else {
           startBtn.disabled = false;
         }
-      });
-    }
-
-    if (stopBtn) {
-      stopBtn.addEventListener("click", async () => {
-        stopBtn.disabled = true;
-        const res = await fetch("/api/yamcs/harness/stop", { method: "POST" });
-        if (res.ok) {
-          applyHarnessStatus(await res.json());
-        }
-      });
-    }
-
-    pollHarness();
-  }
-
-  if (replayForm) {
-    const outputEl = document.querySelector("[data-yamcs-output]");
-    replayForm.addEventListener("submit", async (event) => {
-      event.preventDefault();
-      const checked = Array.from(
-        replayForm.querySelectorAll('input[name="parameters"]:checked')
-      ).map((el) => el.value);
-      const mdbInput = replayForm.querySelector("[data-yamcs-mdb]");
-      const submitBtn = replayForm.querySelector("[data-yamcs-submit]");
-
-      if (submitBtn) submitBtn.disabled = true;
-      if (outputEl) {
-        outputEl.hidden = false;
-        outputEl.innerHTML = "<p>Running read-only Yamcs archive replay…</p>";
-      }
-
-      try {
-        const res = await fetch("/api/yamcs/replay", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            parameters: checked,
-            start: startInput ? startInput.value.trim() : "",
-            stop: stopInput ? stopInput.value.trim() : "",
-            mdb_revision: mdbInput ? mdbInput.value.trim() : "xtce-1.0",
-          }),
-        });
-        const data = await res.json();
-        if (!outputEl) return;
-        if (data.status === "ok" && data.manifest) {
-          const m = data.manifest;
-          const qualities = Object.entries(m.quality_counts || {})
-            .map(([k, v]) => `${k}: ${v}`)
-            .join(", ");
-          const refs = (m.evidence_refs || [])
-            .slice(0, 8)
-            .map((r) => `<li><code>${r}</code></li>`)
-            .join("");
-          outputEl.innerHTML = `
-            <div class="replay-summary">
-              <dl>
-                <div><dt>Run ID</dt><dd><code>${m.run_id}</code></dd></div>
-                <div><dt>Observations</dt><dd>${m.observation_count}</dd></div>
-                <div><dt>Limit violations</dt><dd>${m.limit_violation_count}</dd></div>
-                <div><dt>Quality</dt><dd>${qualities || "—"}</dd></div>
-                <div><dt>Yamcs version</dt><dd>${(m.access && m.access.yamcs_version) || "—"}</dd></div>
-              </dl>
-            </div>
-            <p class="section-label">Evidence references (first 8 of ${(m.evidence_refs || []).length})</p>
-            <ul class="evidence-list">${refs}</ul>
-          `;
-        } else {
-          outputEl.innerHTML = `
-            <div class="empty-inline" role="alert">
-              <h3>Yamcs replay ${data.status || "failed"}</h3>
-              <p>${data.reason || "Check that Yamcs is running and packets exist in this window."}</p>
-            </div>
-          `;
-        }
-      } catch (err) {
-        if (outputEl) {
-          outputEl.innerHTML = `<div class="empty-inline" role="alert"><h3>Request failed</h3><p>${err}</p></div>`;
-        }
-      } finally {
-        if (submitBtn) submitBtn.disabled = false;
+      } catch (_) {
+        startBtn.disabled = false;
       }
     });
   }
+
+  if (stopBtn) {
+    stopBtn.addEventListener("click", async (event) => {
+      event.preventDefault();
+      stopBtn.disabled = true;
+      try {
+        const res = await fetch("/api/yamcs/harness/stop", { method: "POST" });
+        if (!res.ok) {
+          stopBtn.disabled = false;
+          return;
+        }
+        const state = await res.json();
+        applyStatus(state);
+        if (state.started_at && state.stopped_at) {
+          if (startInput) startInput.value = state.started_at;
+          if (stopInput) stopInput.value = state.stopped_at;
+          const url = new URL(window.location.href);
+          url.searchParams.set(
+            "yamcs_parameter",
+            paramSelect ? paramSelect.value : "/AVION/EPS/BatteryVoltage"
+          );
+          url.searchParams.set("yamcs_start", state.started_at);
+          url.searchParams.set("yamcs_stop", state.stopped_at);
+          url.searchParams.set(
+            "yamcs_mdb",
+            mdbInput ? mdbInput.value.trim() || "xtce-1.0" : "xtce-1.0"
+          );
+          url.hash = "yamcs-replay-title";
+          window.location.assign(url.toString());
+        }
+      } catch (_) {
+        stopBtn.disabled = false;
+      }
+    });
+  }
+
+  pollStatus();
 })();

@@ -316,3 +316,55 @@ def test_api_yamcs_replay_rejects_reversed_interval() -> None:
     )
     assert response.status_code == 200
     assert response.json()["status"] == "invalid"
+
+
+def test_static_assets_carry_cache_busting_version() -> None:
+    response = client.get("/runs")
+    assert response.status_code == 200
+    assert "app.css?v=" in response.text
+    assert "app.js?v=" in response.text
+
+
+def test_runs_page_renders_yamcs_svg_telemetry_plot(
+    synthetic_birds, tmp_path, monkeypatch
+) -> None:
+    from avion.web.services import yamcs as yamcs_service
+    from yamcs_fixtures import FixtureClient, fixture_values, load_fixture
+
+    fixture = load_fixture()
+    fake_client = FixtureClient(
+        "localhost:8090",
+        values=fixture_values(),
+        units=fixture["units"],
+    )
+    orig_context = yamcs_service.yamcs_replay_context
+
+    def stub_context(**kwargs):
+        return orig_context(**kwargs, client_factory=lambda _host: fake_client)
+
+    monkeypatch.setattr("avion.web.routes.pages.yamcs_replay_context", stub_context)
+
+    response = client.get(
+        "/runs",
+        params={
+            "satellite": "UGUISU",
+            "sheet": "23 October 2020",
+            "first_row": 2,
+            "last_row": 5,
+            "yamcs_parameter": "/AVION/EPS/BatteryVoltage",
+            "yamcs_start": "2025-01-02T12:00:00Z",
+            "yamcs_stop": "2025-01-02T12:01:00Z",
+            "yamcs_mdb": fixture["mdb_revision"],
+        },
+    )
+
+    assert response.status_code == 200
+    # BIRDS plot-point count remains isolated at 4
+    assert response.text.count('class="plot-point"') == 4
+    # Yamcs SVG plot renders 3 numeric BatteryVoltage points (nominal, out-of-limits-high, expired)
+    assert "data-yamcs-plot" in response.text
+    assert 'class="yamcs-point' in response.text
+    assert "yamcs-point is-violation" in response.text
+    assert "data-yamcs-point-detail" in response.text
+    assert "4.41 V" in response.text
+    assert "1 plotted sample exceeded XTCE alarm limits." in response.text

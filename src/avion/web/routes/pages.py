@@ -1,14 +1,15 @@
 """Jinja workspace routes."""
 
-from fastapi import APIRouter, Request
-from fastapi.responses import HTMLResponse
-from fastapi.templating import Jinja2Templates
 from pathlib import Path
+from urllib.parse import parse_qs, urlencode
+
+from fastapi import APIRouter, HTTPException, Request
+from fastapi.responses import HTMLResponse, RedirectResponse
+from fastapi.templating import Jinja2Templates
 
 from avion.web.context import page_context
 from avion.web.services.birds import (
     BIRDS_COMMIT,
-    BIRDS_ROOT,
     BIRDS_WORKBOOKS,
     RUN_ROOT,
     VALIDATED_SATELLITES,
@@ -17,8 +18,9 @@ from avion.web.services.birds import (
     workbook_sheets,
 )
 from avion.web.services.yamcs import (
-    DEFAULT_PARAMETERS,
+    ALL_EPS_PARAMETERS,
     recent_yamcs_runs,
+    yamcs_replay_context,
     yamcs_status,
 )
 from avion.web.services.yamcs_harness import harness
@@ -34,6 +36,18 @@ def render(request: Request, path: str, **context) -> HTMLResponse:
         name="page.html",
         context=page_context(request, path, **context),
     )
+
+
+def _parameter_options(yamcs_info: dict) -> list[dict[str, str]]:
+    raw = yamcs_info.get("parameters") or list(ALL_EPS_PARAMETERS)
+    return [
+        {
+            "name": item["name"],
+            "unit": item["unit"],
+            "short_name": item["name"].rsplit("/", 1)[-1],
+        }
+        for item in raw
+    ]
 
 
 @router.get("/", response_class=HTMLResponse)
@@ -92,6 +106,43 @@ def runs(
         except (ValueError, OSError) as exc:
             error = str(exc)
 
+    yamcs_info = yamcs_status()
+    yamcs_options = _parameter_options(yamcs_info)
+    legacy_params = request.query_params.getlist("parameters")
+    yamcs_parameter = (
+        request.query_params.get("yamcs_parameter")
+        or (legacy_params[0] if legacy_params else "/AVION/EPS/BatteryVoltage")
+    ).strip()
+    yamcs_start = (
+        request.query_params.get("yamcs_start")
+        or request.query_params.get("start")
+        or ""
+    ).strip()
+    yamcs_stop = (
+        request.query_params.get("yamcs_stop")
+        or request.query_params.get("stop")
+        or ""
+    ).strip()
+    yamcs_mdb = (
+        request.query_params.get("yamcs_mdb")
+        or request.query_params.get("mdb_revision")
+        or "xtce-1.0"
+    ).strip()
+
+    yamcs_replay = None
+    yamcs_error = None
+    if yamcs_start and yamcs_stop:
+        try:
+            yamcs_replay = yamcs_replay_context(
+                plot_parameter=yamcs_parameter,
+                parameters=[opt["name"] for opt in yamcs_options],
+                start=yamcs_start,
+                stop=yamcs_stop,
+                mdb_revision=yamcs_mdb or None,
+            )
+        except Exception as exc:
+            yamcs_error = str(exc)
+
     return render(
         request,
         "/runs",
@@ -103,11 +154,55 @@ def runs(
         last_row=last_row,
         validated_satellites=VALIDATED_SATELLITES,
         available_sheets=workbook_sheets(path) if path is not None else [],
-        yamcs_info=yamcs_status(),
-        yamcs_default_parameters=DEFAULT_PARAMETERS,
+        yamcs_info=yamcs_info,
+        yamcs_parameter_options=yamcs_options,
+        yamcs_parameter=yamcs_parameter,
+        yamcs_start=yamcs_start,
+        yamcs_stop=yamcs_stop,
+        yamcs_mdb=yamcs_mdb,
+        yamcs_replay=yamcs_replay,
+        yamcs_error=yamcs_error,
         yamcs_runs=recent_yamcs_runs(),
         yamcs_harness=harness.status(),
     )
+
+
+@router.post("/runs/yamcs/harness/start")
+async def runs_harness_start(request: Request) -> RedirectResponse:
+    raw = (await request.body()).decode("utf-8", errors="replace")
+    form = parse_qs(raw)
+    mode = (form.get("mode") or ["golden"])[0]
+    try:
+        interval = float((form.get("interval") or ["1.0"])[0])
+    except ValueError:
+        interval = 1.0
+    try:
+        harness.start(mode=mode, interval=interval)
+    except PermissionError as exc:
+        raise HTTPException(status_code=403, detail=str(exc)) from exc
+    return RedirectResponse(url="/runs#yamcs-replay-title", status_code=303)
+
+
+@router.post("/runs/yamcs/harness/stop")
+async def runs_harness_stop(request: Request) -> RedirectResponse:
+    raw = (await request.body()).decode("utf-8", errors="replace")
+    form = parse_qs(raw)
+    param = (form.get("yamcs_parameter") or ["/AVION/EPS/BatteryVoltage"])[0]
+    try:
+        state = harness.stop()
+    except PermissionError as exc:
+        raise HTTPException(status_code=403, detail=str(exc)) from exc
+    if state.get("started_at") and state.get("stopped_at"):
+        query = urlencode(
+            {
+                "yamcs_parameter": param,
+                "yamcs_start": state["started_at"],
+                "yamcs_stop": state["stopped_at"],
+                "yamcs_mdb": "xtce-1.0",
+            }
+        )
+        return RedirectResponse(url=f"/runs?{query}#yamcs-replay-title", status_code=303)
+    return RedirectResponse(url="/runs#yamcs-replay-title", status_code=303)
 
 
 @router.get("/advisories", response_class=HTMLResponse)
