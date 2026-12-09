@@ -128,7 +128,15 @@ class FixtureArchive:
             and (start is None or value.generation_time >= start)
             and (stop is None or value.generation_time < stop)
         ]
-        return iter(sorted(selected, key=lambda value: value.generation_time))
+        ordered = sorted(
+            selected,
+            key=lambda value: value.generation_time,
+            reverse=bool(kwargs.get("descending", False)),
+        )
+        page_size = kwargs.get("page_size")
+        if isinstance(page_size, int):
+            ordered = ordered[:page_size]
+        return iter(ordered)
 
 
 class FixtureMdb:

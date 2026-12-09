@@ -279,9 +279,10 @@ def test_yamcs_harness_is_disabled_by_default(monkeypatch) -> None:
     stop = client.post("/api/yamcs/harness/stop")
     assert stop.status_code == 403
 
-    runs_page = client.get("/runs")
+    runs_page = client.get("/runs", params={"source": "yamcs"})
     assert runs_page.status_code == 200
     assert "Bounded Yamcs archive replay" in runs_page.text
+    assert "Bounded source interval" not in runs_page.text
     assert "Start sending" not in runs_page.text
 
 
@@ -290,7 +291,7 @@ def test_yamcs_harness_start_and_stop_when_opted_in(monkeypatch) -> None:
     monkeypatch.setenv("AVION_YAMCS_TM_HOST", "127.0.0.1")
     monkeypatch.setenv("AVION_YAMCS_TM_PORT", "19999")
 
-    runs_page = client.get("/runs")
+    runs_page = client.get("/runs", params={"source": "yamcs"})
     assert runs_page.status_code == 200
     assert "Start sending" in runs_page.text
     assert "Stop sending" in runs_page.text
@@ -325,43 +326,52 @@ def test_static_assets_carry_cache_busting_version() -> None:
     assert "app.js?v=" in response.text
 
 
-def test_runs_page_renders_yamcs_svg_telemetry_plot(
-    synthetic_birds, tmp_path, monkeypatch
+def test_source_switcher_separates_birds_and_yamcs_workspaces(synthetic_birds) -> None:
+    birds_page = client.get("/runs")
+    assert birds_page.status_code == 200
+    assert "Telemetry source" in birds_page.text
+    assert "Bounded source interval" in birds_page.text
+    assert "Bounded Yamcs archive replay" not in birds_page.text
+
+    yamcs_page = client.get("/runs", params={"source": "yamcs"})
+    assert yamcs_page.status_code == 200
+    assert "Bounded Yamcs archive replay" in yamcs_page.text
+    assert "Bounded source interval" not in yamcs_page.text
+
+
+def test_runs_page_renders_yamcs_svg_plot_via_archive_preset(
+    tmp_path, monkeypatch
 ) -> None:
+    from avion.web.services import birds as birds_service
     from avion.web.services import yamcs as yamcs_service
     from yamcs_fixtures import FixtureClient, fixture_values, load_fixture
 
+    monkeypatch.setattr(birds_service, "RUN_ROOT", tmp_path / "runs")
     fixture = load_fixture()
     fake_client = FixtureClient(
         "localhost:8090",
         values=fixture_values(),
         units=fixture["units"],
     )
+    orig_resolve = yamcs_service.resolve_archive_window
     orig_context = yamcs_service.yamcs_replay_context
 
-    def stub_context(**kwargs):
-        return orig_context(**kwargs, client_factory=lambda _host: fake_client)
+    monkeypatch.setattr(
+        "avion.web.routes.pages.resolve_archive_window",
+        lambda **kw: orig_resolve(**kw, client_factory=lambda _host: fake_client),
+    )
+    monkeypatch.setattr(
+        "avion.web.routes.pages.yamcs_replay_context",
+        lambda **kw: orig_context(**kw, client_factory=lambda _host: fake_client),
+    )
 
-    monkeypatch.setattr("avion.web.routes.pages.yamcs_replay_context", stub_context)
-
+    # Zero manual timestamps typed — uses default latest_25 archive preset
     response = client.get(
         "/runs",
-        params={
-            "satellite": "UGUISU",
-            "sheet": "23 October 2020",
-            "first_row": 2,
-            "last_row": 5,
-            "yamcs_parameter": "/AVION/EPS/BatteryVoltage",
-            "yamcs_start": "2025-01-02T12:00:00Z",
-            "yamcs_stop": "2025-01-02T12:01:00Z",
-            "yamcs_mdb": fixture["mdb_revision"],
-        },
+        params={"source": "yamcs", "yamcs_window": "latest_25"},
     )
 
     assert response.status_code == 200
-    # BIRDS plot-point count remains isolated at 4
-    assert response.text.count('class="plot-point"') == 4
-    # Yamcs SVG plot renders 3 numeric BatteryVoltage points (nominal, out-of-limits-high, expired)
     assert "data-yamcs-plot" in response.text
     assert 'class="yamcs-point' in response.text
     assert "yamcs-point is-violation" in response.text

@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import json
 import os
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any, Optional
 from urllib.error import URLError
@@ -30,6 +30,13 @@ ALL_EPS_PARAMETERS: tuple[dict[str, str], ...] = (
     {"name": "/AVION/EPS/PanelPyVoltage", "unit": "mV"},
     {"name": "/AVION/EPS/PanelPyCurrent", "unit": "mA"},
 )
+WINDOW_PRESETS: tuple[tuple[str, str, int], ...] = (
+    ("latest_10", "Latest 10 archived samples", 10),
+    ("latest_25", "Latest 25 archived samples", 25),
+    ("latest_50", "Latest 50 archived samples", 50),
+    ("latest_100", "Latest 100 archived samples", 100),
+)
+PRESET_COUNTS: dict[str, int] = {key: count for key, _label, count in WINDOW_PRESETS}
 
 
 def yamcs_host() -> str:
@@ -94,6 +101,63 @@ def parse_utc(value: str) -> datetime:
     if parsed.tzinfo is None:
         raise ValueError("timestamp must include a UTC offset")
     return parsed.astimezone(timezone.utc)
+
+
+def parse_picker_utc(value: str) -> datetime:
+    """Parse either ISO-8601 with offset or HTML datetime-local (interpreted as UTC)."""
+
+    cleaned = value.strip().replace("Z", "+00:00")
+    parsed = datetime.fromisoformat(cleaned)
+    if parsed.tzinfo is None:
+        return parsed.replace(tzinfo=timezone.utc)
+    return parsed.astimezone(timezone.utc)
+
+
+def resolve_archive_window(
+    *,
+    plot_parameter: str,
+    sample_limit: int = 25,
+    instance: Optional[str] = None,
+    host: Optional[str] = None,
+    client_factory=None,
+) -> tuple[str, str]:
+    """Resolve exact [start, stop) UTC timestamps for the latest N archived samples."""
+
+    if client_factory is None:
+        from yamcs.client import YamcsClient
+
+        client_factory = YamcsClient
+
+    target_host = host or yamcs_host()
+    target_instance = instance or yamcs_instance()
+    client = client_factory(target_host)
+    archive = client.get_archive(instance=target_instance)
+
+    batch = list(
+        archive.list_parameter_values(
+            plot_parameter,
+            descending=True,
+            page_size=sample_limit,
+            source="ParameterArchive",
+            parameter_cache=None,
+        )
+    )[:sample_limit]
+    if not batch:
+        raise ValueError(
+            "No archived samples in Yamcs yet. Click 'Start sending' above for a few seconds, then 'Stop sending'."
+        )
+
+    timestamps = sorted(
+        (
+            v.generation_time.replace(tzinfo=timezone.utc)
+            if v.generation_time.tzinfo is None
+            else v.generation_time.astimezone(timezone.utc)
+        )
+        for v in batch
+    )
+    start_dt = timestamps[0]
+    stop_dt = timestamps[-1] + timedelta(milliseconds=1)
+    return start_dt.isoformat(), stop_dt.isoformat()
 
 
 def _format_yamcs_status(metadata: dict[str, Any]) -> str:
@@ -273,6 +337,10 @@ def yamcs_replay_context(
     window_start_label = (
         t0.strftime("%Y-%m-%d %H:%M:%S UTC") if t0 is not None else start_dt.strftime("%Y-%m-%d %H:%M:%S UTC")
     )
+    if start_dt.date() == stop_dt.date():
+        window_range_label = f"{start_dt.strftime('%H:%M:%S')} \u2192 {stop_dt.strftime('%H:%M:%S')} UTC"
+    else:
+        window_range_label = f"{start_dt.strftime('%m-%d %H:%M:%S')} \u2192 {stop_dt.strftime('%m-%d %H:%M:%S')} UTC"
 
     return {
         "status": "ok",
@@ -284,6 +352,9 @@ def yamcs_replay_context(
         "plot_label": f"{short_name} ({plot_parameter})",
         "plot_unit": plot_unit,
         "window_start_label": window_start_label,
+        "window_range_label": window_range_label,
+        "start_picker": start_dt.strftime("%Y-%m-%dT%H:%M:%S"),
+        "stop_picker": stop_dt.strftime("%Y-%m-%dT%H:%M:%S"),
         "plot_points": plot_points,
         "plot_excluded": plot_excluded,
         "plot_sample_count": len(plot_points),

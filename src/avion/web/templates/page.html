@@ -79,6 +79,17 @@
   </ol>
 </section>
 {% elif active_path == "/datasets" %}
+<form class="source-bar" method="get" action="/datasets" data-source-form>
+  <label for="dataset-source-select">Telemetry source</label>
+  <select id="dataset-source-select" name="source" data-source-select>
+    {% for src in replay_sources %}
+    <option value="{{ src.id }}"{% if src.id == active_source %} selected{% endif %}>{{ src.label }}</option>
+    {% endfor %}
+  </select>
+  <noscript><button type="submit" class="button-secondary">Switch</button></noscript>
+</form>
+
+{% if active_source == "birds" %}
 <section class="panel evidence-panel" aria-labelledby="dataset-title">
   <div class="section-heading">
     <div>
@@ -118,8 +129,8 @@
   </div>
   {% endif %}
 </section>
-
-<section class="panel evidence-panel yamcs-panel" aria-labelledby="yamcs-dataset-title">
+{% elif active_source == "yamcs" %}
+<section class="panel evidence-panel" aria-labelledby="yamcs-dataset-title">
   <div class="section-heading">
     <div>
       <p class="section-label">Mission archive source (read-only)</p>
@@ -149,7 +160,19 @@
   </div>
   {% endif %}
 </section>
+{% endif %}
 {% elif active_path == "/runs" %}
+<form class="source-bar" method="get" action="/runs" data-source-form>
+  <label for="runs-source-select">Telemetry source</label>
+  <select id="runs-source-select" name="source" data-source-select>
+    {% for src in replay_sources %}
+    <option value="{{ src.id }}"{% if src.id == active_source %} selected{% endif %}>{{ src.label }}</option>
+    {% endfor %}
+  </select>
+  <noscript><button type="submit" class="button-secondary">Switch</button></noscript>
+</form>
+
+{% if active_source == "birds" %}
 <section class="panel replay-panel" aria-labelledby="replay-title">
   <div class="section-heading">
     <div>
@@ -290,8 +313,8 @@
   </div>
   {% endif %}
 </section>
-
-<section class="panel replay-panel yamcs-panel" aria-labelledby="yamcs-replay-title">
+{% elif active_source == "yamcs" %}
+<section class="panel replay-panel" aria-labelledby="yamcs-replay-title">
   <div class="section-heading">
     <div>
       <p class="section-label">Yamcs Parameter Archive (read-only)</p>
@@ -337,13 +360,10 @@
   </form>
   {% endif %}
 
-  <form class="replay-form yamcs-replay-grid" method="get" action="/runs#yamcs-replay-title" data-yamcs-replay-form>
-    <input type="hidden" name="satellite" value="{{ satellite }}">
-    <input type="hidden" name="sheet" value="{{ sheet }}">
-    <input type="hidden" name="first_row" value="{{ first_row }}">
-    <input type="hidden" name="last_row" value="{{ last_row }}">
+  <form class="replay-form yamcs-preset-form{% if yamcs_window == 'custom' %} has-custom-dates{% endif %}" method="get" action="/runs" data-yamcs-replay-form>
+    <input type="hidden" name="source" value="yamcs">
     <label>
-      Plot parameter
+      Parameter
       <select name="yamcs_parameter" data-yamcs-param>
         {% for opt in yamcs_parameter_options %}
         <option value="{{ opt.name }}"{% if opt.name == yamcs_parameter %} selected{% endif %}>{{ opt.short_name }} · {{ opt.unit }}</option>
@@ -351,16 +371,24 @@
       </select>
     </label>
     <label>
-      Start UTC (inclusive)
-      <input class="mono-input" name="yamcs_start" type="text" placeholder="2026-12-09T18:00:00Z" value="{{ yamcs_start or yamcs_harness.started_at or '' }}" data-yamcs-start required>
+      Archive interval
+      <select name="yamcs_window" data-yamcs-window>
+        {% if yamcs_harness.started_at and yamcs_harness.stopped_at %}
+        <option value="last_session"{% if yamcs_window == "last_session" %} selected{% endif %}>Latest sender session</option>
+        {% endif %}
+        {% for key, label, _count in yamcs_window_presets %}
+        <option value="{{ key }}"{% if yamcs_window == key %} selected{% endif %}>{{ label }}</option>
+        {% endfor %}
+        <option value="custom"{% if yamcs_window == "custom" %} selected{% endif %}>Custom date &amp; time…</option>
+      </select>
     </label>
-    <label>
-      Stop UTC (exclusive)
-      <input class="mono-input" name="yamcs_stop" type="text" placeholder="2026-12-09T18:05:00Z" value="{{ yamcs_stop or yamcs_harness.stopped_at or '' }}" data-yamcs-stop required>
+    <label class="custom-date-field"{% if yamcs_window != 'custom' %} hidden{% endif %} data-custom-date>
+      From (UTC)
+      <input name="yamcs_start" type="datetime-local" step="1" value="{{ yamcs_start_picker }}" data-yamcs-start{% if yamcs_window != 'custom' %} disabled{% endif %}>
     </label>
-    <label>
-      MDB revision
-      <input name="yamcs_mdb" type="text" value="{{ yamcs_mdb }}" data-yamcs-mdb>
+    <label class="custom-date-field"{% if yamcs_window != 'custom' %} hidden{% endif %} data-custom-date>
+      To (UTC)
+      <input name="yamcs_stop" type="datetime-local" step="1" value="{{ yamcs_stop_picker }}" data-yamcs-stop{% if yamcs_window != 'custom' %} disabled{% endif %}>
     </label>
     <button type="submit">Run replay</button>
   </form>
@@ -373,11 +401,11 @@
   {% elif yamcs_replay %}
   <div class="replay-summary">
     <dl>
-      <div><dt>Run ID</dt><dd>{{ yamcs_replay.run_id }}</dd></div>
+      <div><dt>Run ID</dt><dd class="hash-value">{{ yamcs_replay.run_id }}</dd></div>
+      <div><dt>UTC window</dt><dd>{{ yamcs_replay.window_range_label }}</dd></div>
       <div><dt>Plotted samples</dt><dd>{{ yamcs_replay.plot_sample_count }}</dd></div>
       <div><dt>Observations</dt><dd>{{ yamcs_replay.manifest.observation_count }}</dd></div>
       <div><dt>Limit violations</dt><dd>{{ yamcs_replay.manifest.limit_violation_count }}</dd></div>
-      <div><dt>Yamcs · mapping</dt><dd>{{ (yamcs_replay.manifest.access.yamcs_version or "—") ~ " · " ~ yamcs_replay.manifest.replay.mapping_version }}</dd></div>
     </dl>
   </div>
 
@@ -493,7 +521,7 @@
     <ul class="yamcs-run-links">
       {% for run in yamcs_runs %}
       <li>
-        <a href="/runs?yamcs_parameter={{ yamcs_parameter|urlencode }}&amp;yamcs_start={{ run.start|urlencode }}&amp;yamcs_stop={{ run.stop|urlencode }}&amp;yamcs_mdb={{ (run.source_revision or 'xtce-1.0')|urlencode }}#yamcs-replay-title">
+        <a href="/runs?source=yamcs&amp;yamcs_window=custom&amp;yamcs_parameter={{ yamcs_parameter|urlencode }}&amp;yamcs_start={{ run.start|urlencode }}&amp;yamcs_stop={{ run.stop|urlencode }}">
           <code>{{ run.run_id }}</code>
           <span>{{ run.observation_count }} obs · {{ run.limit_violation_count }} limit violations · {{ run.start }} → {{ run.stop }}</span>
         </a>
@@ -503,6 +531,7 @@
   </div>
   {% endif %}
 </section>
+{% endif %}
 {% elif active_path == "/advisories" %}
 <section class="empty-state panel">
   <p class="section-label">Advisories</p>

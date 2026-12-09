@@ -19,7 +19,11 @@ from avion.web.services.birds import (
 )
 from avion.web.services.yamcs import (
     ALL_EPS_PARAMETERS,
+    PRESET_COUNTS,
+    WINDOW_PRESETS,
+    parse_picker_utc,
     recent_yamcs_runs,
+    resolve_archive_window,
     yamcs_replay_context,
     yamcs_status,
 )
@@ -28,6 +32,12 @@ from avion.web.services.yamcs_harness import harness
 router = APIRouter()
 BASE_DIR = Path(__file__).resolve().parents[1]
 templates = Jinja2Templates(directory=BASE_DIR / "templates")
+
+REPLAY_SOURCES: tuple[dict[str, str], ...] = (
+    {"id": "birds", "label": "BIRDS EPS workbook (offline XLSX)"},
+    {"id": "yamcs", "label": "Yamcs Parameter Archive (avion-eps)"},
+)
+VALID_SOURCES = frozenset(item["id"] for item in REPLAY_SOURCES)
 
 
 def render(request: Request, path: str, **context) -> HTMLResponse:
@@ -50,6 +60,16 @@ def _parameter_options(yamcs_info: dict) -> list[dict[str, str]]:
     ]
 
 
+def _resolve_active_source(request: Request) -> str:
+    explicit = (request.query_params.get("source") or "").strip().lower()
+    if explicit in VALID_SOURCES:
+        return explicit
+    yamcs_keys = ("yamcs_window", "yamcs_start", "yamcs_stop", "yamcs_parameter", "start", "stop")
+    if any(request.query_params.get(key) for key in yamcs_keys):
+        return "yamcs"
+    return "birds"
+
+
 @router.get("/", response_class=HTMLResponse)
 def overview(request: Request) -> HTMLResponse:
     registered = sum(
@@ -66,6 +86,16 @@ def overview(request: Request) -> HTMLResponse:
 
 @router.get("/datasets", response_class=HTMLResponse)
 def datasets(request: Request) -> HTMLResponse:
+    active_source = _resolve_active_source(request)
+    if active_source == "yamcs":
+        return render(
+            request,
+            "/datasets",
+            replay_sources=REPLAY_SOURCES,
+            active_source="yamcs",
+            yamcs_info=yamcs_status(),
+        )
+
     available = [
         {"satellite": satellite, "file_name": name}
         for satellite, name in BIRDS_WORKBOOKS.items()
@@ -77,11 +107,12 @@ def datasets(request: Request) -> HTMLResponse:
     return render(
         request,
         "/datasets",
+        replay_sources=REPLAY_SOURCES,
+        active_source="birds",
         available=available,
         selected_satellite=selected,
         sheets=sheets,
         commit=BIRDS_COMMIT,
-        yamcs_info=yamcs_status(),
     )
 
 
@@ -93,77 +124,118 @@ def runs(
     first_row: int = 2,
     last_row: int = 101,
 ) -> HTMLResponse:
-    replay = None
-    error = None
-    path = birds_workbook(satellite)
-    if path is None:
-        error = "The pinned UGUISU workbook is not present. Run make populate-birds."
-    elif sheet not in workbook_sheets(path):
-        error = "The selected sheet is not present in the source workbook."
-    else:
-        try:
-            replay = replay_context(satellite, sheet, first_row, last_row)
-        except (ValueError, OSError) as exc:
-            error = str(exc)
+    active_source = _resolve_active_source(request)
 
+    if active_source == "birds":
+        replay = None
+        error = None
+        path = birds_workbook(satellite)
+        if path is None:
+            error = "The pinned UGUISU workbook is not present. Run make populate-birds."
+        elif sheet not in workbook_sheets(path):
+            error = "The selected sheet is not present in the source workbook."
+        else:
+            try:
+                replay = replay_context(satellite, sheet, first_row, last_row)
+            except (ValueError, OSError) as exc:
+                error = str(exc)
+
+        return render(
+            request,
+            "/runs",
+            replay_sources=REPLAY_SOURCES,
+            active_source="birds",
+            replay=replay,
+            error=error,
+            satellite=satellite,
+            sheet=sheet,
+            first_row=first_row,
+            last_row=last_row,
+            validated_satellites=VALIDATED_SATELLITES,
+            available_sheets=workbook_sheets(path) if path is not None else [],
+        )
+
+    # Yamcs source workspace
     yamcs_info = yamcs_status()
     yamcs_options = _parameter_options(yamcs_info)
+    harness_state = harness.status()
+
     legacy_params = request.query_params.getlist("parameters")
     yamcs_parameter = (
         request.query_params.get("yamcs_parameter")
         or (legacy_params[0] if legacy_params else "/AVION/EPS/BatteryVoltage")
     ).strip()
-    yamcs_start = (
+    yamcs_window = (request.query_params.get("yamcs_window") or "").strip()
+    raw_start = (
         request.query_params.get("yamcs_start")
         or request.query_params.get("start")
         or ""
     ).strip()
-    yamcs_stop = (
+    raw_stop = (
         request.query_params.get("yamcs_stop")
         or request.query_params.get("stop")
         or ""
     ).strip()
-    yamcs_mdb = (
-        request.query_params.get("yamcs_mdb")
-        or request.query_params.get("mdb_revision")
-        or "xtce-1.0"
-    ).strip()
+
+    if not yamcs_window:
+        if raw_start and raw_stop:
+            yamcs_window = "custom"
+        elif harness_state.get("started_at") and harness_state.get("stopped_at"):
+            yamcs_window = "last_session"
+        else:
+            yamcs_window = "latest_25"
 
     yamcs_replay = None
     yamcs_error = None
-    if yamcs_start and yamcs_stop:
-        try:
-            yamcs_replay = yamcs_replay_context(
+    resolved_start = ""
+    resolved_stop = ""
+
+    try:
+        if yamcs_window == "last_session" and harness_state.get("started_at") and harness_state.get("stopped_at"):
+            resolved_start = harness_state["started_at"]
+            resolved_stop = harness_state["stopped_at"]
+        elif yamcs_window == "custom" and raw_start and raw_stop:
+            resolved_start = parse_picker_utc(raw_start).isoformat()
+            resolved_stop = parse_picker_utc(raw_stop).isoformat()
+        elif raw_start and raw_stop and yamcs_window not in PRESET_COUNTS:
+            resolved_start = parse_picker_utc(raw_start).isoformat()
+            resolved_stop = parse_picker_utc(raw_stop).isoformat()
+        else:
+            limit = PRESET_COUNTS.get(yamcs_window, 25)
+            resolved_start, resolved_stop = resolve_archive_window(
                 plot_parameter=yamcs_parameter,
-                parameters=[opt["name"] for opt in yamcs_options],
-                start=yamcs_start,
-                stop=yamcs_stop,
-                mdb_revision=yamcs_mdb or None,
+                sample_limit=limit,
             )
-        except Exception as exc:
-            yamcs_error = str(exc)
+
+        yamcs_replay = yamcs_replay_context(
+            plot_parameter=yamcs_parameter,
+            parameters=[opt["name"] for opt in yamcs_options],
+            start=resolved_start,
+            stop=resolved_stop,
+            mdb_revision="xtce-1.0",
+        )
+    except Exception as exc:
+        yamcs_error = str(exc)
+
+    start_picker = yamcs_replay["start_picker"] if yamcs_replay else ""
+    stop_picker = yamcs_replay["stop_picker"] if yamcs_replay else ""
 
     return render(
         request,
         "/runs",
-        replay=replay,
-        error=error,
-        satellite=satellite,
-        sheet=sheet,
-        first_row=first_row,
-        last_row=last_row,
-        validated_satellites=VALIDATED_SATELLITES,
-        available_sheets=workbook_sheets(path) if path is not None else [],
+        replay_sources=REPLAY_SOURCES,
+        active_source="yamcs",
         yamcs_info=yamcs_info,
         yamcs_parameter_options=yamcs_options,
+        yamcs_window_presets=WINDOW_PRESETS,
         yamcs_parameter=yamcs_parameter,
-        yamcs_start=yamcs_start,
-        yamcs_stop=yamcs_stop,
-        yamcs_mdb=yamcs_mdb,
+        yamcs_window=yamcs_window,
+        yamcs_start_picker=start_picker,
+        yamcs_stop_picker=stop_picker,
         yamcs_replay=yamcs_replay,
         yamcs_error=yamcs_error,
         yamcs_runs=recent_yamcs_runs(),
-        yamcs_harness=harness.status(),
+        yamcs_harness=harness_state,
     )
 
 
@@ -180,7 +252,7 @@ async def runs_harness_start(request: Request) -> RedirectResponse:
         harness.start(mode=mode, interval=interval)
     except PermissionError as exc:
         raise HTTPException(status_code=403, detail=str(exc)) from exc
-    return RedirectResponse(url="/runs#yamcs-replay-title", status_code=303)
+    return RedirectResponse(url="/runs?source=yamcs", status_code=303)
 
 
 @router.post("/runs/yamcs/harness/stop")
@@ -195,14 +267,15 @@ async def runs_harness_stop(request: Request) -> RedirectResponse:
     if state.get("started_at") and state.get("stopped_at"):
         query = urlencode(
             {
+                "source": "yamcs",
+                "yamcs_window": "last_session",
                 "yamcs_parameter": param,
                 "yamcs_start": state["started_at"],
                 "yamcs_stop": state["stopped_at"],
-                "yamcs_mdb": "xtce-1.0",
             }
         )
-        return RedirectResponse(url=f"/runs?{query}#yamcs-replay-title", status_code=303)
-    return RedirectResponse(url="/runs#yamcs-replay-title", status_code=303)
+        return RedirectResponse(url=f"/runs?{query}", status_code=303)
+    return RedirectResponse(url="/runs?source=yamcs", status_code=303)
 
 
 @router.get("/advisories", response_class=HTMLResponse)

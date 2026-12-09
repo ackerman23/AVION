@@ -70,20 +70,53 @@ document.querySelectorAll(".yamcs-point").forEach((point) => {
   });
 });
 
-(function initYamcsHarness() {
-  const harnessForm = document.querySelector("[data-yamcs-harness]");
-  const startInput = document.querySelector("[data-yamcs-start]");
-  const stopInput = document.querySelector("[data-yamcs-stop]");
+document.querySelectorAll("[data-source-select]").forEach((select) => {
+  select.addEventListener("change", () => {
+    const form = select.closest("form");
+    if (form) form.submit();
+  });
+});
+
+(function initYamcsWorkspace() {
+  const replayForm = document.querySelector("[data-yamcs-replay-form]");
   const paramSelect = document.querySelector("[data-yamcs-param]");
-  const mdbInput = document.querySelector("[data-yamcs-mdb]");
+  const windowSelect = document.querySelector("[data-yamcs-window]");
+  const customDateFields = document.querySelectorAll("[data-custom-date]");
   const paramHidden = document.querySelector("[data-harness-param-hidden]");
 
-  if (paramSelect && paramHidden) {
-    paramSelect.addEventListener("change", () => {
-      paramHidden.value = paramSelect.value;
+  function syncCustomDates() {
+    if (!windowSelect || !replayForm) return;
+    const isCustom = windowSelect.value === "custom";
+    replayForm.classList.toggle("has-custom-dates", isCustom);
+    customDateFields.forEach((label) => {
+      label.hidden = !isCustom;
+      const input = label.querySelector("input");
+      if (input) {
+        input.disabled = !isCustom;
+        input.required = isCustom;
+      }
     });
   }
 
+  if (windowSelect && replayForm) {
+    windowSelect.addEventListener("change", () => {
+      syncCustomDates();
+      if (windowSelect.value !== "custom") {
+        replayForm.submit();
+      }
+    });
+  }
+
+  if (paramSelect && replayForm) {
+    paramSelect.addEventListener("change", () => {
+      if (paramHidden) paramHidden.value = paramSelect.value;
+      if (!windowSelect || windowSelect.value !== "custom") {
+        replayForm.submit();
+      }
+    });
+  }
+
+  const harnessForm = document.querySelector("[data-yamcs-harness]");
   if (!harnessForm) return;
 
   const badge = harnessForm.querySelector("[data-harness-state]");
@@ -112,15 +145,9 @@ document.querySelectorAll(".yamcs-point").forEach((point) => {
         : (state.last_frame || "—");
     }
 
-    if (running) {
-      if (startInput && state.started_at) startInput.value = state.started_at;
-      if (stopInput && state.last_packet_at) {
-        stopInput.value = new Date(Date.parse(state.last_packet_at) + 1000).toISOString();
-      }
-      if (!pollTimer) {
-        pollTimer = window.setInterval(pollStatus, 1000);
-      }
-    } else if (pollTimer) {
+    if (running && !pollTimer) {
+      pollTimer = window.setInterval(pollStatus, 1000);
+    } else if (!running && pollTimer) {
       window.clearInterval(pollTimer);
       pollTimer = null;
     }
@@ -172,20 +199,15 @@ document.querySelectorAll(".yamcs-point").forEach((point) => {
         const state = await res.json();
         applyStatus(state);
         if (state.started_at && state.stopped_at) {
-          if (startInput) startInput.value = state.started_at;
-          if (stopInput) stopInput.value = state.stopped_at;
-          const url = new URL(window.location.href);
+          const url = new URL("/runs", window.location.origin);
+          url.searchParams.set("source", "yamcs");
+          url.searchParams.set("yamcs_window", "last_session");
           url.searchParams.set(
             "yamcs_parameter",
             paramSelect ? paramSelect.value : "/AVION/EPS/BatteryVoltage"
           );
           url.searchParams.set("yamcs_start", state.started_at);
           url.searchParams.set("yamcs_stop", state.stopped_at);
-          url.searchParams.set(
-            "yamcs_mdb",
-            mdbInput ? mdbInput.value.trim() || "xtce-1.0" : "xtce-1.0"
-          );
-          url.hash = "yamcs-replay-title";
           window.location.assign(url.toString());
         }
       } catch (_) {
