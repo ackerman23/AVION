@@ -9,11 +9,11 @@ ENV PYTHONUNBUFFERED=1 \
 WORKDIR /app
 
 COPY pyproject.toml uv.lock ./
-RUN uv sync --frozen --no-dev --no-install-project
+RUN uv sync --frozen --no-dev --extra yamcs --no-install-project
 
 COPY README.md ./
 COPY src ./src
-RUN uv sync --frozen --no-dev
+RUN uv sync --frozen --no-dev --extra yamcs
 
 RUN printf 'avion:x:10001:10001::/home/avion:/bin/sh\n' >> /etc/passwd \
   && printf 'avion:x:10001:\n' >> /etc/group \

@@ -9,3 +9,7 @@ build
 *.egg-info
 tests
 docs
+data
+yamcs
+.agents
+skills-lock.json

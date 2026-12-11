@@ -264,3 +264,157 @@ def test_api_replay_rejects_reversed_row_range(synthetic_birds) -> None:
     assert response.status_code == 200
     assert response.json()["status"] == "invalid"
     assert response.json()["reason"] == "last_row must not precede first_row"
+
+
+def test_yamcs_harness_is_disabled_by_default(monkeypatch) -> None:
+    monkeypatch.delenv("AVION_ENABLE_TEST_HARNESS", raising=False)
+
+    status = client.get("/api/yamcs/harness/status")
+    assert status.status_code == 200
+    assert status.json()["enabled"] is False
+
+    start = client.post("/api/yamcs/harness/start", json={"mode": "golden"})
+    assert start.status_code == 403
+
+    stop = client.post("/api/yamcs/harness/stop")
+    assert stop.status_code == 403
+
+    runs_page = client.get("/runs", params={"source": "yamcs"})
+    assert runs_page.status_code == 200
+    assert "Bounded Yamcs archive replay" in runs_page.text
+    assert "Bounded source interval" not in runs_page.text
+    assert "Start sending" not in runs_page.text
+
+
+def test_yamcs_harness_start_and_stop_when_opted_in(monkeypatch) -> None:
+    monkeypatch.setenv("AVION_ENABLE_TEST_HARNESS", "true")
+    monkeypatch.setenv("AVION_YAMCS_TM_HOST", "127.0.0.1")
+    monkeypatch.setenv("AVION_YAMCS_TM_PORT", "19999")
+
+    runs_page = client.get("/runs", params={"source": "yamcs"})
+    assert runs_page.status_code == 200
+    assert "Start sending" in runs_page.text
+    assert "Stop sending" in runs_page.text
+
+    started = client.post("/api/yamcs/harness/start", json={"mode": "golden", "interval": 0.1})
+    assert started.status_code == 200
+    assert started.json()["running"] is True
+
+    stopped = client.post("/api/yamcs/harness/stop")
+    assert stopped.status_code == 200
+    assert stopped.json()["running"] is False
+    assert stopped.json()["stopped_at"] is not None
+
+
+def test_api_yamcs_replay_rejects_reversed_interval() -> None:
+    response = client.post(
+        "/api/yamcs/replay",
+        json={
+            "parameters": ["/AVION/EPS/BatteryVoltage"],
+            "start": "2026-12-09T18:05:00Z",
+            "stop": "2026-12-09T18:00:00Z",
+        },
+    )
+    assert response.status_code == 200
+    assert response.json()["status"] == "invalid"
+
+
+def test_static_assets_carry_cache_busting_version() -> None:
+    response = client.get("/runs")
+    assert response.status_code == 200
+    assert "app.css?v=" in response.text
+    assert "app.js?v=" in response.text
+
+
+def test_source_switcher_separates_birds_and_yamcs_workspaces(synthetic_birds) -> None:
+    birds_page = client.get("/runs")
+    assert birds_page.status_code == 200
+    assert "Telemetry source" in birds_page.text
+    assert "Bounded source interval" in birds_page.text
+    assert "Bounded Yamcs archive replay" not in birds_page.text
+
+    yamcs_page = client.get("/runs", params={"source": "yamcs"})
+    assert yamcs_page.status_code == 200
+    assert "Bounded Yamcs archive replay" in yamcs_page.text
+    assert "Bounded source interval" not in yamcs_page.text
+
+
+def test_runs_page_renders_yamcs_svg_plot_via_archive_preset(
+    tmp_path, monkeypatch
+) -> None:
+    from avion.web.services import birds as birds_service
+    from avion.web.services import yamcs as yamcs_service
+    from yamcs_fixtures import FixtureClient, fixture_values, load_fixture
+
+    monkeypatch.setattr(birds_service, "RUN_ROOT", tmp_path / "runs")
+    fixture = load_fixture()
+    fake_client = FixtureClient(
+        "localhost:8090",
+        values=fixture_values(),
+        units=fixture["units"],
+    )
+    orig_resolve = yamcs_service.resolve_archive_window
+    orig_context = yamcs_service.yamcs_replay_context
+
+    monkeypatch.setattr(
+        "avion.web.routes.pages.resolve_archive_window",
+        lambda **kw: orig_resolve(**kw, client_factory=lambda _host: fake_client),
+    )
+    monkeypatch.setattr(
+        "avion.web.routes.pages.yamcs_replay_context",
+        lambda **kw: orig_context(**kw, client_factory=lambda _host: fake_client),
+    )
+
+    # Zero manual timestamps typed — uses default latest_25 archive preset
+    response = client.get(
+        "/runs",
+        params={"source": "yamcs", "yamcs_window": "latest_25"},
+    )
+
+    assert response.status_code == 200
+    assert "data-yamcs-plot" in response.text
+    assert 'class="yamcs-point' in response.text
+    assert "yamcs-point is-violation" in response.text
+    assert "data-yamcs-point-detail" in response.text
+    assert "4.41 V" in response.text
+    assert "1 plotted sample exceeded XTCE alarm limits." in response.text
+
+
+def test_yamcs_harness_double_start_does_not_deadlock(monkeypatch) -> None:
+    monkeypatch.setenv("AVION_ENABLE_TEST_HARNESS", "true")
+    monkeypatch.setenv("AVION_YAMCS_TM_HOST", "127.0.0.1")
+    monkeypatch.setenv("AVION_YAMCS_TM_PORT", "19999")
+
+    first = client.post("/api/yamcs/harness/start", json={"mode": "golden", "interval": 0.2})
+    second = client.post("/api/yamcs/harness/start", json={"mode": "golden", "interval": 0.2})
+    assert first.status_code == 200
+    assert second.status_code == 200
+    assert second.json()["running"] is True
+
+    stopped = client.post("/api/yamcs/harness/stop")
+    assert stopped.status_code == 200
+    assert stopped.json()["running"] is False
+
+
+def test_single_sample_yamcs_plot_and_subsecond_picker_rounding(
+    tmp_path, monkeypatch
+) -> None:
+    from avion.web.services import yamcs as yamcs_service
+    from yamcs_fixtures import FixtureClient, load_fixture, parameter_value
+
+    fixture = load_fixture()
+    single = [parameter_value(fixture["cases"][0]["yamcs"])]
+    fake_client = FixtureClient("localhost:8090", values=single, units=fixture["units"])
+
+    ctx = yamcs_service.yamcs_replay_context(
+        plot_parameter="/AVION/EPS/BatteryVoltage",
+        parameters=["/AVION/EPS/BatteryVoltage"],
+        start="2025-01-02T12:00:00Z",
+        stop="2025-01-02T12:00:00.400Z",
+        client_factory=lambda _host: fake_client,
+    )
+
+    assert ctx["plot_sample_count"] == 1
+    assert len(set(ctx["plot_x_ticks"])) == 5
+    assert ctx["start_picker"] == "2025-01-02T12:00:00"
+    assert ctx["stop_picker"] == "2025-01-02T12:00:01"

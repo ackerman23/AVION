@@ -19,4 +19,30 @@ services:
       AVION_ENVIRONMENT: ${AVION_ENVIRONMENT:-production}
       AVION_DATA_DIR: /app/data/raw/birds
       AVION_RUN_DIR: /tmp/avion-runs
+      AVION_YAMCS_HOST: ${AVION_YAMCS_HOST:-yamcs:8090}
+      AVION_YAMCS_INSTANCE: ${AVION_YAMCS_INSTANCE:-avion-eps}
+      AVION_YAMCS_TM_HOST: ${AVION_YAMCS_TM_HOST:-yamcs}
+      AVION_YAMCS_TM_PORT: ${AVION_YAMCS_TM_PORT:-10015}
+      AVION_ENABLE_TEST_HARNESS: ${AVION_ENABLE_TEST_HARNESS:-true}
     restart: unless-stopped
+
+  yamcs:
+    container_name: avion-yamcs
+    profiles: ["yamcs"]
+    build: ./yamcs
+    init: true
+    ports:
+      - "${YAMCS_PORT:-8090}:8090"
+      - "${YAMCS_TM_UDP_PORT:-10015}:10015/udp"
+    volumes:
+      - yamcs-data:/opt/yamcs/data
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://127.0.0.1:8090/api/sysinfo >/dev/null || exit 1"]
+      interval: 10s
+      timeout: 5s
+      start_period: 20s
+      retries: 6
+    restart: unless-stopped
+
+volumes:
+  yamcs-data:

@@ -13,9 +13,9 @@ This ICD establishes interface boundaries; message schemas and mission details r
 
 | Interface | Direction | Format/standard | Baseline constraints |
 |---|---|---|---|
-| Telemetry source to Yamcs | Inbound | Mission-specific packets/transport; CCSDS packet standards and PUS profile where applicable | Read-only acquisition; exact link and packet profile TBD. |
-| MDB to Yamcs/AVION | Definitions | XTCE | XTCE version/subset TBD; record unsupported constructs; XTCE is not the telemetry wire protocol. |
-| Yamcs to AVION analytics | Inbound | Yamcs API, archive/replay or adapter contract | Read-only; data includes parameter, value, event time, unit, quality, provenance where available. API version TBD. |
+| Telemetry source to Yamcs | Inbound | Mission-specific packets/transport; CCSDS packet standards and PUS profile where applicable | Local verification harness uses 18-byte CCSDS Space Packets over UDP (`10015`) into `GenericPacketPreprocessor`; no telecommand link is configured. |
+| MDB to Yamcs/AVION | Definitions | XTCE 1.2 | Reference EPS definition in `yamcs/mdb/avion-eps.xml` (`TelemetryMetaData` only, no `MetaCommandSet`); engineering units resolved via Yamcs MDB API. |
+| Yamcs to AVION analytics | Inbound | Yamcs HTTP Parameter Archive API (`yamcs-client==2.2.0` against `yamcs-5.14.2`) | Strictly read-only (`ParameterArchive`, `parameter_cache=None`); `.ENG` and `.RAW` emitted as distinct observations; `AcquisitionStatus` maps to `DataQuality` while `MonitoringResult`/`RangeCondition` map to `limit_violation` metadata. |
 | AVION to analyst tools | Outbound | Versioned advisory result schema/API | No command-capable payloads; include evidence, uncertainty, quality, model/config/data versions. |
 | AVION to OpenC3/Open MCT | Optional outbound/integration | Product-supported interfaces, to be evaluated | No assumption of specific protocol; no duplicated capability without gap approval. |
 | Training to inference | Artifact handoff | PyTorch training artifact to ONNX where supported | Versioned model, preprocessing, labels, validation and parity evidence required. |
