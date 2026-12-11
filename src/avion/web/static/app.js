@@ -4,8 +4,10 @@ function selectPlotPoint(point) {
   const scope = point.closest(".telemetry-plot") || document;
   scope.querySelectorAll(".plot-point.is-selected").forEach((selected) => {
     selected.classList.remove("is-selected");
+    selected.setAttribute("aria-pressed", "false");
   });
   point.classList.add("is-selected");
+  point.setAttribute("aria-pressed", "true");
 
   const detail =
     scope.querySelector("[data-point-detail]") ||
@@ -29,8 +31,10 @@ function selectYamcsPoint(point) {
   const scope = point.closest(".telemetry-plot") || document;
   scope.querySelectorAll(".yamcs-point.is-selected").forEach((selected) => {
     selected.classList.remove("is-selected");
+    selected.setAttribute("aria-pressed", "false");
   });
   point.classList.add("is-selected");
+  point.setAttribute("aria-pressed", "true");
 
   const detail = scope.querySelector("[data-yamcs-point-detail]");
   if (!detail) return;
@@ -172,6 +176,7 @@ document.querySelectorAll("[data-source-select]").forEach((select) => {
     startBtn.addEventListener("click", async (event) => {
       event.preventDefault();
       startBtn.disabled = true;
+      startBtn.setAttribute("aria-busy", "true");
       try {
         const res = await fetch("/api/yamcs/harness/start", {
           method: "POST",
@@ -191,6 +196,8 @@ document.querySelectorAll("[data-source-select]").forEach((select) => {
       } catch (err) {
         if (lastEl) lastEl.textContent = `Error: ${err}`;
         startBtn.disabled = false;
+      } finally {
+        startBtn.removeAttribute("aria-busy");
       }
     });
   }
@@ -199,6 +206,7 @@ document.querySelectorAll("[data-source-select]").forEach((select) => {
     stopBtn.addEventListener("click", async (event) => {
       event.preventDefault();
       stopBtn.disabled = true;
+      stopBtn.setAttribute("aria-busy", "true");
       try {
         const res = await fetch("/api/yamcs/harness/stop", { method: "POST" });
         if (!res.ok) {
@@ -223,6 +231,8 @@ document.querySelectorAll("[data-source-select]").forEach((select) => {
         }
       } catch (_) {
         stopBtn.disabled = false;
+      } finally {
+        stopBtn.removeAttribute("aria-busy");
       }
     });
   }

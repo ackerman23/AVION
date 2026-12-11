@@ -4,27 +4,31 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="light">
-  <meta name="description" content="AVION ground-first, advisory-only spacecraft health analysis workspace.">
+  <meta name="description" content="AVION ground-first, advisory-only spacecraft telemetry analysis workspace.">
   <title>{{ page.title }} · AVION</title>
   <link rel="stylesheet" href="{{ url_for('static', path='app.css') }}?v={{ asset_version }}">
 </head>
 <body>
-  <a class="skip-link" href="#main-content">Skip to workspace</a>
+  <a class="skip-link" href="#main-content">Skip to main content</a>
+
   <aside class="sidebar" aria-label="Workspace sidebar">
     <a class="brand" href="/" aria-label="AVION overview">
       <span class="brand-mark" aria-hidden="true">
-        <svg viewBox="0 0 24 24" role="img">
+        <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
           <path d="M12 2.5 20.5 7v10L12 21.5 3.5 17V7Z"></path>
           <path d="M12 2.5v19M3.5 7l17 10M20.5 7l-17 10"></path>
         </svg>
       </span>
-      <span class="brand-copy"><strong>AVION</strong><small>Ground systems workspace</small></span>
+      <span class="brand-copy">
+        <strong>AVION</strong>
+        <small>Ground systems</small>
+      </span>
     </a>
 
     <nav class="primary-nav" aria-label="Primary navigation">
       {% for item in navigation %}
       <a href="{{ item.path }}" class="nav-item{% if active_path == item.path %} active{% endif %}"{% if active_path == item.path %} aria-current="page"{% endif %}>
-        <span class="nav-index" aria-hidden="true">{{ loop.index }}</span>
+        <span class="nav-index" aria-hidden="true">0{{ loop.index }}</span>
         <span>{{ item.label }}</span>
       </a>
       {% endfor %}
@@ -33,13 +37,16 @@
     <div class="sidebar-footer">
       <span class="footer-label">Baseline</span>
       <strong>M0 · 0.1</strong>
-      <span class="footer-state">Advisory only</span>
+      <span class="footer-state">Read-only · Advisory only</span>
     </div>
   </aside>
 
-  <main class="workspace" id="main-content">
-    {% block content %}{% endblock %}
+  <main class="workspace" id="main-content" tabindex="-1">
+    <div class="workspace-inner">
+      {% block content %}{% endblock %}
+    </div>
   </main>
+
   <script src="{{ url_for('static', path='app.js') }}?v={{ asset_version }}" defer></script>
 </body>
 </html>
